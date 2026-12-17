@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de demanda hídrica — cuenca del Aconcagua</title>
+
+<meta name="description" content="Simulador interactivo de la demanda de agua de la fruticultura en la cuenca del río Aconcagua, Chile, construido sobre evapotranspiración medida por satélite y publicada entre 2014 y 2024.">
+<link rel="canonical" href="https://lvsantarosa.github.io/aconcagua-simulador/">
+
+<!-- Vista previa al compartir el enlace. La URL de og:image debe ser absoluta:
+     si el repositorio cambia de nombre o de cuenta, hay que actualizar las
+     lineas con lvsantarosa.github.io. Ver README, seccion "Publicacion". -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Simulador de demanda hídrica">
+<meta property="og:locale" content="es_CL">
+<meta property="og:title" content="Simulador de demanda hídrica — cuenca del río Aconcagua">
+<meta property="og:description" content="La precipitación de la cuenca varió casi cinco veces entre 2014 y 2024. Lo que evapora cada hectárea de frutal, un 9 %. Explore el escenario con datos publicados y revisados por pares.">
+<meta property="og:url" content="https://lvsantarosa.github.io/aconcagua-simulador/">
+<meta property="og:image" content="https://lvsantarosa.github.io/aconcagua-simulador/assets/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mapa de la cuenca del río Aconcagua con las zonas frutícolas del valle.">
+<meta name="twitter:card" content="summary_large_image">
+
+<meta name="claude:search" content="Simulador interactivo del consumo de agua de la fruticultura en la cuenca del río Aconcagua, Chile. La persona elige un año entre 2014 y 2024, ajusta la superficie agrícola y las proporciones entre palto, uva de mesa, nogales, cítricos y otros frutales, y ve el volumen consumido sobre un mapa de la cuenca, en barras por cultivo y frente al caudal ecológico en Romeral. Usa datos de evapotranspiración medidos por satélite y publicados, y declara siempre su incertidumbre.">
+<style>
+:root{
+  color-scheme: light;
+  --surface-0:#f7f7f5; --surface-1:#ffffff; --surface-2:#efefec;
+  --text-1:#191919; --text-2:#5c5c57; --text-3:#8a8a83;
+  --line:#dededa; --line-strong:#bdbdb6;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --nat-uso:#d9b94e;
+  --seq-100:#cce3fd; --seq-250:#84b9f3; --seq-450:#257de0; --seq-600:#1757ac;
+  --good:#007a3d; --warn:#b06a00; --serious:#c2410c; --critical:#b4232a;
+  --accent:#257de0;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --surface-0:#121212; --surface-1:#191919; --surface-2:#232323;
+    --text-1:#efefef; --text-2:#aeaea8; --text-3:#80807a;
+    --line:#333331; --line-strong:#4a4a47;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --nat-uso:#c8a83e;
+    --seq-100:#0e3d7e; --seq-250:#1757ac; --seq-450:#338ced; --seq-600:#84b9f3;
+    --good:#0aac23; --warn:#d28e05; --serious:#f47230; --critical:#eb6263;
+    --accent:#338ced;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface-0:#121212; --surface-1:#191919; --surface-2:#232323;
+  --text-1:#efefef; --text-2:#aeaea8; --text-3:#80807a;
+  --line:#333331; --line-strong:#4a4a47;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --nat-uso:#c8a83e;
+  --seq-100:#0e3d7e; --seq-250:#1757ac; --seq-450:#338ced; --seq-600:#84b9f3;
+  --good:#0aac23; --warn:#d28e05; --serious:#f47230; --critical:#eb6263;
+  --accent:#338ced;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{
+  background:var(--surface-0); color:var(--text-1);
+  font:400 16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 56px}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:650;letter-spacing:-.01em}
+h1{font-size:clamp(1.55rem,1.1rem + 1.9vw,2.3rem)}
+h2{font-size:1.1rem;margin-bottom:.35rem}
+h3{font-size:.95rem;color:var(--text-2);font-weight:600}
+p{margin:.5rem 0}
+.lede{color:var(--text-2);max-width:68ch}
+.small{font-size:.825rem;color:var(--text-2)}
+.xsmall{font-size:.76rem;color:var(--text-3)}
+
+header.top{padding:34px 0 20px}
+.toprow{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.themebtn{
+  background:var(--surface-1);color:var(--text-2);border:1px solid var(--line);
+  border-radius:8px;padding:7px 11px;font-size:.8rem;cursor:pointer;white-space:nowrap
+}
+.themebtn:hover{border-color:var(--line-strong);color:var(--text-1)}
+
+.card{
+  background:var(--surface-1);border:1px solid var(--line);border-radius:12px;
+  padding:16px;box-shadow:var(--shadow);margin-bottom:16px
+}
+.note{
+  background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:8px;padding:11px 13px;font-size:.84rem;color:var(--text-2);margin:12px 0
+}
+.note strong{color:var(--text-1)}
+
+/* ---- pestanas ---- */
+.tabs{
+  display:flex;gap:4px;border-bottom:1px solid var(--line);
+  margin:0 0 22px;overflow-x:auto;scrollbar-width:none
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--text-2);font:inherit;font-size:.92rem;font-weight:600;
+  padding:10px 14px;cursor:pointer;white-space:nowrap;margin-bottom:-1px
+}
+.tab:hover{color:var(--text-1)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab .n{
+  display:inline-block;min-width:1.35em;margin-right:7px;text-align:center;
+  font-size:.74rem;font-weight:650;border-radius:4px;padding:1px 0;
+  background:var(--surface-2);color:var(--text-3)
+}
+.tab[aria-selected="true"] .n{background:var(--accent);color:#fff}
+.tabpanel[hidden]{display:none}
+.tabsub{color:var(--text-2);max-width:72ch;margin:0 0 18px}
+
+/* selector de ano compartido por las pestanas */
+.anobar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  background:var(--surface-1);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;box-shadow:var(--shadow);margin-bottom:16px
+}
+.anobar .et{font-size:.78rem;color:var(--text-2);text-transform:uppercase;
+  letter-spacing:.04em;white-space:nowrap}
+.anobar .yearbtns{margin-top:0}
+.anobar .info{font-size:.84rem;color:var(--text-2);flex:1 1 100%}
+
+/* ---- fuentes: referencias en APA, con sangria francesa ---- */
+.fuentes{margin-bottom:22px}
+.fuentes h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--text-2);font-weight:650;margin:0 0 8px}
+.fuentes .ref+h2{margin-top:22px}
+.ref{
+  font-size:.86rem;line-height:1.5;color:var(--text-1);
+  padding-left:1.6em;text-indent:-1.6em;margin:0 0 9px;max-width:80ch
+}
+.ref:last-of-type{margin-bottom:0}
+.ref a{color:var(--accent);word-break:break-word}
+.ref em{font-style:italic}
+.aviso{
+  margin-top:20px;padding:12px 14px;border-radius:9px;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-left:3px solid var(--text-3);
+  font-size:.84rem;color:var(--text-2);max-width:80ch
+}
+.aviso strong{color:var(--text-1)}
+
+/* ---- apertura: el hallazgo ---- */
+.finding{
+  background:var(--surface-1);border:1px solid var(--line);border-radius:14px;
+  padding:22px 20px;box-shadow:var(--shadow);margin-bottom:26px
+}
+.findgrid{display:grid;gap:24px;grid-template-columns:1fr;align-items:start}
+@media(min-width:900px){.findgrid{grid-template-columns:minmax(0,21rem) minmax(0,1fr)}}
+.findgrid .prose p{margin:.7rem 0;color:var(--text-2)}
+.findgrid .prose p:first-of-type{margin-top:0}
+.findgrid .prose b{color:var(--text-1);font-weight:650}
+.keyfig{font-size:2.1rem;font-weight:650;line-height:1.05;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;color:var(--text-1);margin:.9rem 0 2px !important}
+.keyfig .u{font-size:.95rem;font-weight:400;color:var(--text-2);letter-spacing:0}
+.jumpbtn{
+  margin-top:14px;background:var(--accent);border:1px solid var(--accent);color:#fff;
+  border-radius:9px;padding:10px 15px;font-size:.88rem;font-weight:600;cursor:pointer
+}
+.jumpbtn:hover{filter:brightness(1.07)}
+.jumpbtn.sec{
+  background:var(--surface-2);border-color:var(--line-strong);color:var(--text-1)
+}
+.jumpbtn.sec:hover{border-color:var(--accent);color:var(--accent);filter:none}
+.jumpactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jumpactions .jumpbtn{margin-top:0}
+
+/* ---- guia de pestanas, glosario y limites (pestana 1) ---- */
+.guidegrid{display:grid;gap:12px;grid-template-columns:1fr;margin-top:12px}
+@media(min-width:780px){.guidegrid{grid-template-columns:repeat(3,1fr)}}
+.guidecard{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+  padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px
+}
+.guidecard .tag{
+  display:inline-flex;align-items:center;gap:7px;font-size:.86rem;font-weight:650;color:var(--text-1)
+}
+.guidecard .num{
+  display:inline-block;min-width:1.4em;text-align:center;font-size:.74rem;font-weight:650;
+  border-radius:4px;padding:1px 0;background:var(--accent);color:#fff
+}
+.guidecard p{margin:6px 0 0;font-size:.84rem;color:var(--text-2);line-height:1.5}
+.guidecard .linkbtn{
+  align-self:flex-start;background:var(--surface-1);border:1px solid var(--line-strong);
+  color:var(--text-1);border-radius:7px;padding:6px 10px;font-size:.8rem;font-weight:600;cursor:pointer
+}
+.guidecard .linkbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+.glossgrid{display:grid;gap:10px;grid-template-columns:1fr;margin:12px 0 0;padding:0}
+@media(min-width:780px){.glossgrid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1080px){.glossgrid{grid-template-columns:repeat(3,1fr)}}
+.resgrid{display:grid;gap:10px;grid-template-columns:1fr;margin:12px 0 0;padding:0}
+@media(min-width:720px){.resgrid{grid-template-columns:repeat(2,1fr)}}
+.glossitem{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px
+}
+.glossitem dt{font-size:.86rem;font-weight:650;color:var(--text-1);margin:0 0 4px}
+.glossitem dd{margin:0;font-size:.825rem;color:var(--text-2);line-height:1.48}
+
+.limgrid{display:grid;gap:12px;grid-template-columns:1fr;margin-top:12px}
+@media(min-width:860px){.limgrid{grid-template-columns:repeat(2,1fr)}}
+.limgrid .aviso{margin-top:0;max-width:none}
+
+/* ---- panel: controles fijos + resultados ---- */
+.panel{display:grid;gap:18px;grid-template-columns:1fr;align-items:start;scroll-margin-top:12px}
+@media(min-width:1000px){.panel{grid-template-columns:340px minmax(0,1fr)}}
+.rail{
+  background:var(--surface-1);border:1px solid var(--line);border-radius:12px;
+  padding:15px;box-shadow:var(--shadow)
+}
+@media(min-width:1000px){
+  .rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+}
+.rail h2{margin-bottom:.1rem}
+.results{min-width:0}
+
+.yearbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.yb{
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
+  border-radius:7px;padding:6px 9px;font-size:.8rem;cursor:pointer;
+  font-variant-numeric:tabular-nums;min-width:52px
+}
+.yb:hover{border-color:var(--line-strong);color:var(--text-1)}
+.yb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.yearinfo{margin-top:9px;font-size:.84rem;color:var(--text-2)}
+
+.sliderrow{display:grid;grid-template-columns:1fr;gap:3px;margin:11px 0}
+.sliderhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:.85rem}
+.sliderhead .nm{display:flex;align-items:center;gap:7px;color:var(--text-1)}
+.swatch{width:11px;height:11px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.14)}
+.sliderhead .vl{color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:22px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text-1);
+  border-radius:8px;padding:8px 12px;font-size:.84rem;cursor:pointer
+}
+.btn:hover{border-color:var(--line-strong)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn[disabled]{opacity:.55;cursor:default}
+
+.railsum{
+  margin-top:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface-2);
+  display:block
+}
+.railsum .lb{display:block;font-size:.74rem;color:var(--text-2);
+  text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.railsum .vv{font-size:1.4rem;font-weight:650;font-variant-numeric:tabular-nums}
+.railsum .delta{display:inline;margin-left:7px}
+
+details.fold{margin-top:12px}
+details.fold>summary{
+  cursor:pointer;font-size:.8rem;color:var(--text-2);list-style:none;
+  padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)
+}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary:before{content:"\25B8  "}
+details.fold[open]>summary:before{content:"\25BE  "}
+details.fold>summary:hover{border-color:var(--line-strong);color:var(--text-1)}
+details.fold .note{margin-top:8px}
+
+/* ---- cifras ---- */
+.heroes{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:720px){.heroes{grid-template-columns:repeat(3,1fr)}}
+.hero{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+.hero .lab{font-size:.78rem;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
+.hero .big{font-size:1.9rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1;margin:5px 0 1px}
+.hero .unit{font-size:.9rem;color:var(--text-2);font-weight:400}
+.hero .band{font-size:.78rem;color:var(--text-3);font-variant-numeric:tabular-nums}
+.delta{font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums;margin-top:5px}
+.delta.up{color:var(--serious)} .delta.down{color:var(--good)} .delta.flat{color:var(--text-3)}
+
+.verdict{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border-radius:9px;
+  background:var(--surface-2);border:1px solid var(--line);margin-top:14px;font-size:.86rem}
+.verdict .ic{font-size:1rem;line-height:1.4;flex:none}
+.verdict .tx{color:var(--text-2)} .verdict .tx b{color:var(--text-1)}
+
+/* ---- graficos ---- */
+svg{display:block;width:100%;height:auto;overflow:visible}
+
+table{border-collapse:collapse;width:100%;font-size:.82rem;margin-top:8px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;font-variant-numeric:normal}
+th{color:var(--text-2);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+tfoot td{font-weight:650;border-bottom:none;border-top:1px solid var(--line-strong)}
+
+.statusline{display:flex;align-items:center;gap:9px;font-size:.9rem;margin:5px 0}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.maplegend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:.82rem;color:var(--text-1)}
+.maplegend .item{display:inline-flex;align-items:center;gap:6px}
+.maplegend .dot-est{width:9px;height:9px;border-radius:50%;background:var(--surface-1);border:2px solid var(--text-2);flex:none}
+.cbar-wrap{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.cbar{display:flex;flex-direction:column;gap:4px;min-width:210px;flex:1 1 260px;max-width:420px}
+.cbar-bar{height:10px;border-radius:5px;border:1px solid var(--line)}
+.cbar-ticks{display:flex;justify-content:space-between;font-size:.74rem;color:var(--text-2);font-variant-numeric:tabular-nums}
+.maphead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 14px;margin-bottom:4px}
+.maptoggle{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-2);cursor:pointer;user-select:none}
+.maptoggle input{accent-color:var(--accent);margin:0;cursor:pointer}
+.maptoggle.off{opacity:.6;cursor:default}
+.mapstats{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 4px;font-size:.82rem;color:var(--text-2);font-variant-numeric:tabular-nums}
+.mapstats .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:4px 9px;color:var(--text-1)}
+
+footer{border-top:1px solid var(--line);margin-top:30px;padding-top:18px;font-size:.8rem;color:var(--text-2)}
+footer a{color:var(--accent)}
+
+#tip{
+  position:fixed;pointer-events:none;opacity:0;transition:opacity .09s;z-index:50;
+  background:var(--text-1);color:var(--surface-1);border-radius:7px;padding:7px 9px;
+  font-size:.78rem;line-height:1.4;max-width:230px;box-shadow:0 4px 16px rgba(0,0,0,.25)
+}
+#tip .tt{font-weight:650;margin-bottom:2px}
+.hit{cursor:crosshair}
+
+/* ---- impresion / guardar como PDF ----
+   Da una hoja limpia con el escenario. Se eligio imprimir y no exportar PNG
+   porque el lienzo del navegador queda contaminado por la imagen de fondo del
+   mapa cuando la pagina se abre con file://, y el boton fallaria en silencio. */
+@media print{
+  :root,:root[data-theme="dark"]{
+    color-scheme: light;
+    --surface-0:#fff; --surface-1:#fff; --surface-2:#fff;
+    --text-1:#000; --text-2:#333; --text-3:#666;
+    --line:#bbb; --line-strong:#888; --shadow:none;
+  }
+  body{background:#fff}
+  .themebtn,.btnrow,.jumpbtn,#tip{display:none !important}
+  .yb[aria-pressed="false"]{display:none}
+  .wrap{max-width:none;padding:0}
+  .panel{grid-template-columns:1fr;gap:10px}
+  .rail{position:static;max-height:none;overflow:visible}
+  .card,.rail,.finding{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  details.fold{display:none}
+  footer a:after{content:" (" attr(href) ")";font-size:.85em;color:#555;word-break:break-all}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="toprow">
+    <div>
+      <h1>Simulador de demanda hídrica</h1>
+      <p class="lede">Fruticultura de la cuenca del río Aconcagua, Chile, entre 2014 y 2024.
+      Todas las cifras de esta página provienen de las fuentes citadas abajo.</p>
+    </div>
+    <button class="themebtn" id="themebtn" type="button">Tema</button>
+  </div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Secciones">
+  <button class="tab" role="tab" id="t-explicacion" aria-controls="p-explicacion"
+          aria-selected="true" type="button"><span class="n">1</span>Explicación</button>
+  <button class="tab" role="tab" id="t-balance" aria-controls="p-balance"
+          aria-selected="false" type="button"><span class="n">2</span>Balance de la cuenca</button>
+  <button class="tab" role="tab" id="t-escenarios" aria-controls="p-escenarios"
+          aria-selected="false" type="button"><span class="n">3</span>Escenarios</button>
+</div>
+
+<div class="tabpanel" id="p-explicacion" role="tabpanel" aria-labelledby="t-explicacion">
+
+<!-- ============ 1. apertura: el hallazgo principal ============ -->
+<section class="finding" aria-labelledby="findh">
+  <h2 id="findh">¿Cuánta agua demanda la fruticultura del Aconcagua?</h2>
+  <div class="findgrid">
+    <div class="prose">
+      <p>Entre 2014 y 2024 la precipitación media de la cuenca varió <b>casi cinco veces</b>:
+      de 121&nbsp;mm en el año más seco (2021) a 565&nbsp;mm en el más húmedo (2024).</p>
+
+      <p class="keyfig">9&nbsp;<span class="u">%</span></p>
+      <p style="margin-top:0">es todo lo que se movió, en ese mismo período, el agua que <b>cada
+      hectárea</b> de frutal evapotranspira al año (entre <b>850 y 929&nbsp;mm</b>). A escala de
+      toda la cuenca ocurre lo mismo: la precipitación varía por un factor de 3,5 (1.169 a
+      4.126&nbsp;hm³), mientras la evapotranspiración real total apenas oscila entre 2.631 y
+      3.132&nbsp;hm³ (±9&nbsp;%).</p>
+
+      <p>Lo que cambia radicalmente es <b>de dónde sale esa agua</b>. En los años secos la
+      precipitación cubre una fracción mucho menor y el requerimiento neto de riego <b>se
+      duplica</b>: pasa de 364&nbsp;mm por hectárea en 2024 a 744&nbsp;mm en 2021. Ese año, la
+      cuenca evapotranspiró <b>3,02 veces</b> el volumen de precipitación anual (frente a 0,73
+      veces en 2024), cubriendo la diferencia desde la nieve, los acuíferos y los embalses.</p>
+
+      <p class="xsmall">Por eso una sequía no se manifiesta como una caída del consumo agrícola,
+      sino como una demanda inelástica que aumenta la presión sobre el río y las reservas
+      hídricas.</p>
+
+      <div class="jumpactions">
+        <button class="jumpbtn" id="jump-balance" type="button">Ver balance de la cuenca</button>
+        <button class="jumpbtn sec" id="jump" type="button">Construir un escenario</button>
+      </div>
+    </div>
+
+    <div>
+      <svg id="serie" role="img" aria-labelledby="serieh"><title id="serieh">Precipitación anual de la cuenca comparada con el consumo total y el requerimiento neto de riego de la fruticultura, 2014 a 2024</title></svg>
+      <p class="xsmall" style="margin-top:6px">Las tres series se muestran en milímetros al año y
+      por hectárea para aislar la intensidad del consumo sin mezclarla con cambios de superficie.
+      La franja sombreada indica el año seleccionado en las otras pestañas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. guia de las pestanas del simulador ============ -->
+<section class="card" aria-labelledby="guiah">
+  <h2 id="guiah">Qué muestra cada pestaña del simulador</h2>
+  <p class="small" style="margin-top:0">La herramienta se organiza en tres secciones conectadas
+  que comparten el mismo año seleccionado (2014 a 2024) y se pueden enlazar directamente mediante
+  la dirección web.</p>
+
+  <div class="guidegrid">
+    <div class="guidecard">
+      <div>
+        <div class="tag"><span class="num">1</span>Explicación (esta vista)</div>
+        <p>Presenta el hallazgo principal del artículo científico, el gráfico de intensidad por
+        hectárea, el glosario de términos técnicos, las aclaraciones metodológicas y todas las
+        fuentes de datos en formato APA.</p>
+      </div>
+      <span class="xsmall">Punto de partida recomendado</span>
+    </div>
+
+    <div class="guidecard">
+      <div>
+        <div class="tag"><span class="num">2</span>Balance de la cuenca</div>
+        <p>Muestra exclusivamente cifras observadas para el 100&nbsp;% de la cuenca en el año
+        elegido: reparto de la evapotranspiración por uso del suelo, mapa espacial anual de ETa
+        (SAFER), mapa complementario de usos de MapBiomas con los cambios interanuales (ganancia
+        de área natural o agrícola) e hidrograma mensual de cabecera y valle frente al umbral
+        ecológico de referencia en Romeral.</p>
+      </div>
+      <button class="linkbtn" data-go="balance" type="button">Abrir Balance de la cuenca</button>
+    </div>
+
+    <div class="guidecard">
+      <div>
+        <div class="tag"><span class="num">3</span>Escenarios</div>
+        <p>Permite probar escenarios contrafactuales sobre el cultivo perenne a partir de lo
+        observado ese año: variar la superficie total (del 10&nbsp;% al 200&nbsp;%) y redistribuir
+        las proporciones entre palto, uva de mesa, nogales, cítricos y otros frutales. Calcula
+        consumo total con banda de incertidumbre, requerimiento neto de riego, exceso sobre
+        matorral nativo, gráfico por especie y tabla exportable a CSV.</p>
+      </div>
+      <button class="linkbtn" data-go="escenarios" type="button">Abrir Escenarios</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. glosario de terminos tecnicos ============ -->
+<section class="card" aria-labelledby="glosh">
+  <h2 id="glosh">Glosario de términos clave</h2>
+  <p class="small" style="margin-top:0">Definiciones breves de los conceptos hidrológicos,
+  satelitales y estadísticos que aparecen en las gráficas y tablas.</p>
+
+  <dl class="glossgrid">
+    <div class="glossitem">
+      <dt>Evapotranspiración real (ETa)</dt>
+      <dd>Suma del agua que se evapora desde el suelo y la que transpiran las plantas hacia la
+      atmósfera. Se expresa como altura de agua (mm/año) o como volumen total (hm³/año).</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Hectómetro cúbico (hm³)</dt>
+      <dd>Unidad de volumen equivalente a un millón de metros cúbicos (1.000 millones de litros).
+      En agricultura, 1 hectárea con 1&nbsp;mm de evapotranspiración equivale a 10&nbsp;m³ de agua.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Algoritmo SAFER</dt>
+      <dd>Sigla de <em>Simple Algorithm for Evapotranspiration Retrieving</em>. Modelo satelital
+      con calibración estable en el valle aluvial que estima la ETa a 30&nbsp;m combinando
+      imágenes Landsat 8/9 (reflectancia y temperatura superficial) con el reanálisis climático
+      ERA5-Land.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Requerimiento neto de riego (ETa − P)</dt>
+      <dd>Aproximación de primer orden al agua que debe aportar el riego cuando la precipitación
+      anual media de la cuenca (P, CHIRPS v3.0) no alcanza a cubrir la ETa del cultivo. No
+      descuenta escorrentía, almacenamiento del suelo ni desfase entre estaciones.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Caudal ecológico de referencia (DGA)</dt>
+      <dd>Umbral mensual de referencia ecológica definido según el Código de Aguas (Art. 129 bis 1,
+      D.S. 14/2012) a partir del período previo a la megasequía. En el artículo se usa como
+      referencia ecológica frente al caudal observado en Romeral, no como evaluación de
+      incumplimiento legal de derechos preexistentes.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Estrés hídrico estructural</dt>
+      <dd>Condición documentada en el artículo en la que los huertos permanentes mantienen tasas
+      altas y casi inelásticas de evapotranspiración incluso en sequías prolongadas, desacoplando
+      la demanda agrícola de la precipitación y transfiriendo el déficit al caudal y a las
+      reservas hídricas.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Cultivo perenne, anual y mosaico</dt>
+      <dd>Clases cartográficas de MapBiomas Chile (Colección&nbsp;3, 30&nbsp;m). Perenne (clase
+      36) agrupa huertos frutales y viñedos; temporal (clase 19) reúne cultivos anuales; mosaico
+      (clase 21) mezcla parcelas agrícolas pequeñas con otras coberturas.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Banda de incertidumbre (−28&nbsp;% / +43&nbsp;%)</dt>
+      <dd>Envolvente obtenida en el artículo mediante simulación Monte Carlo sobre los parámetros
+      de SAFER. Afecta los volúmenes absolutos, pero no invalida las diferencias relativas entre
+      escenarios calculados con los mismos coeficientes.</dd>
+    </div>
+    <div class="glossitem">
+      <dt>Matorral nativo de referencia</dt>
+      <dd>Cobertura vegetal natural de secano en laderas entre 300 y 1.500&nbsp;m de altitud. Se
+      usa como línea base para cuantificar cuánta agua extra consume la fruticultura regada en
+      comparación con una superficie equivalente de vegetación nativa.</dd>
+    </div>
+  </dl>
+</section>
+
+<!-- ============ 4. alcance, metodologia y limites ============ -->
+<section class="card" aria-labelledby="limh">
+  <h2 id="limh">Cómo leer las cifras y qué límites tiene la herramienta</h2>
+  <p class="small" style="margin-top:0">Todas las cifras provienen de datos medidos por satélite
+  y registros oficiales publicados. Conviene tener presentes cuatro precisiones antes de
+  interpretar los resultados.</p>
+
+  <div class="limgrid">
+    <div class="aviso">
+      <strong>Qué es y qué no es esta herramienta.</strong> Es un instrumento de comunicación
+      científica, no un modelo hidrológico: no resuelve balance de masa, no enruta caudales y no
+      predice disponibilidad futura. Yuxtapone consumo observado y caudal observado en las mismas
+      unidades, pero no demuestra causalidad directa, ya que el caudal también depende de la nieve,
+      el agua subterránea, los embalses y las extracciones no agrícolas. Los volúmenes absolutos
+      se publican siempre con su banda de incertidumbre; las comparaciones entre escenarios son
+      más fiables que las cifras aisladas.
+    </div>
+
+    <div class="aviso">
+      <strong>Superficie observada cada año frente al catastro.</strong> La superficie de cultivo
+      perenne proviene de <b>MapBiomas Chile</b> (Colección&nbsp;3, clase 36: huertos y viñedos),
+      recortada con el mismo límite de cuenca del artículo: entre <b>49.017 y 52.932&nbsp;ha</b>
+      según el año. Del catastro frutícola CIREN-Odepa el simulador conserva únicamente la
+      <b>composición</b> entre especies, porque MapBiomas no separa palto de uva de mesa. La
+      diferencia frente a las 32.928&nbsp;ha del catastro de 2023 es esperable: la clase perenne
+      incluye viña de vinificación, olivos y otros perennes, además de la comisión propia de
+      clasificar a 30&nbsp;m un valle estrecho y en mosaico.
+    </div>
+
+    <div class="aviso">
+      <strong>Advertencia sobre la caída registrada en 2021 y 2022.</strong> La superficie perenne
+      cartografiada baja un 7&nbsp;% entre 2020 y 2022, coincidiendo con los años más secos. Sin
+      embargo, el cultivo temporal aumenta en esos mismos años más de lo que disminuye el perenne,
+      y un huerto arrancado y sembrado con cultivo anual deja en el satélite una señal muy similar
+      a un error de clasificación. Distinguir ambos casos exige inspección visual escena por
+      escena: debe leerse como una señal por verificar y no como un hecho confirmado.
+    </div>
+
+    <div class="aviso">
+      <strong>Qué entra en cada pestaña y cómo se aplica la precipitación.</strong> La pestaña 2
+      reparte la evapotranspiración real observada de toda la cuenca (729.781&nbsp;ha con dato),
+      pero <b>no es un balance hídrico cerrado</b>: no contabiliza almacenamiento, recarga ni
+      escorrentía. La pestaña 3 contabiliza únicamente el cultivo perenne (alrededor del
+      6,7&nbsp;% de la cuenca) y deja fuera cultivos temporales, mosaico, vegetación nativa,
+      consumo urbano, minería y evaporación de embalses. La precipitación (CHIRPS v3.0) entra como
+      valor medio anual de toda la cuenca, incluida la cordillera donde la precipitación es mayor
+      que en el valle; por ello, el requerimiento neto de riego estimado resulta conservador.
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. articulo de referencia y bases de datos ============ -->
+<section class="card fuentes" aria-labelledby="fuenth">
+  <h2 id="fuenth">Artículo de referencia</h2>
+  <p class="ref">
+    Santarosa, L.&nbsp;V., &amp; Silva, C.&nbsp;O.&nbsp;F. (2026). Assessment of structural
+    water stress in semi-arid agricultural basins using high-resolution evapotranspiration
+    mapping. <em>Ecohydrology &amp; Hydrobiology</em>, <em>26</em>(4), 100843.
+    <a href="https://doi.org/10.1016/j.ecohyd.2026.100843">https://doi.org/10.1016/j.ecohyd.2026.100843</a>
+  </p>
+
+  <h2>Bases de datos utilizadas</h2>
+  <p class="ref">
+    Santarosa, L.&nbsp;V., &amp; Silva, C.&nbsp;O.&nbsp;F. (2026). <em>High-resolution actual
+    evapotranspiration dataset for the Aconcagua River Basin, Chile (SAFER&nbsp;/ Landsat&nbsp;/
+    ERA5-Land, 2014–2024)</em> [Conjunto de datos]. Zenodo.
+    <a href="https://doi.org/10.5281/zenodo.18603158">https://doi.org/10.5281/zenodo.18603158</a>
+  </p>
+  <p class="ref">
+    MapBiomas Chile. (2025). <em>Colección 3 de mapas anuales de cobertura y uso del suelo de
+    Chile (1996–2025)</em> [Conjunto de datos]. Proyecto MapBiomas.
+    <a href="https://chile.mapbiomas.org/">https://chile.mapbiomas.org/</a>
+  </p>
+  <p class="ref">
+    Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., Husak, G.,
+    Rowland, J., Harrison, L., Hoell, A., &amp; Michaelsen, J. (2015). The climate hazards
+    infrared precipitation with stations: a new environmental record for monitoring extremes
+    (CHIRPS v3.0). <em>Scientific Data</em>, <em>2</em>, 150066.
+    <a href="https://doi.org/10.1038/sdata.2015.66">https://doi.org/10.1038/sdata.2015.66</a>
+  </p>
+  <p class="ref">
+    Dirección General de Aguas. (s.&nbsp;f.). <em>Información hidrométrica y de caudales</em>
+    [Conjunto de datos]. Ministerio de Obras Públicas, Chile.
+    <a href="https://dga.mop.gob.cl/">https://dga.mop.gob.cl/</a>
+  </p>
+  <p class="ref">
+    Oficina de Estudios y Políticas Agrarias, &amp; Centro de Información de Recursos Naturales.
+    (s.&nbsp;f.). <em>Catastro frutícola CIREN-Odepa</em> [Conjunto de datos]. Ministerio de
+    Agricultura, Chile.
+    <a href="https://www.odepa.gob.cl/estadisticas-del-sector/catastros-fruticolas">https://www.odepa.gob.cl/estadisticas-del-sector/catastros-fruticolas</a>
+  </p>
+</section>
+</div><!-- /p-explicacion -->
+
+<div class="tabpanel" id="p-balance" role="tabpanel" aria-labelledby="t-balance" hidden>
+  <p class="tabsub">Lo que la cuenca evapotranspira cada año, repartido por uso del suelo, frente
+  a su precipitación anual. Aquí no hay escenario: son las cifras observadas.</p>
+
+  <div class="anobar">
+    <span class="et">Año</span>
+    <div class="yearbtns" id="yearbtns2" role="group" aria-label="Año"></div>
+    <div class="info" id="yearinfo2"></div>
+  </div>
+
+  <section class="card" id="balance-card">
+    <h2>Evapotranspiración por uso del suelo</h2>
+    <p class="small" style="margin-top:0">Cruce entre la clasificación anual de MapBiomas Chile
+    y los rasters de evapotranspiración del artículo. Cada clase lleva su ETa medido, no
+    supuesto.</p>
+    <div id="balance"></div>
+  </section>
+
+  <section class="card">
+    <h2>Mapa de evapotranspiración de la cuenca</h2>
+    <p class="small" style="margin-top:0">Evapotranspiración real anual observada (ETa, SAFER a
+    30&nbsp;m) sobre toda la cuenca para el año seleccionado. La escala es fija de 0 a
+    1.200&nbsp;mm/año para comparar años entre sí.</p>
+    <svg id="map-eta" role="img" aria-labelledby="mapetatitle"><title id="mapetatitle">Mapa de evapotranspiración real anual de la cuenca del Aconcagua</title></svg>
+    <div class="cbar-wrap" id="etalegend"></div>
+    <p class="xsmall" id="etanote" style="margin:6px 0 0"></p>
+  </section>
+
+  <section class="card">
+    <div class="maphead">
+      <h2>Usos del suelo y cambios interanuales</h2>
+      <label class="maptoggle" id="cambios-wrap">
+        <input type="checkbox" id="show-cambios" checked>
+        <span id="cambios-lbl">Resaltar cambios respecto del año anterior</span>
+      </label>
+    </div>
+    <p class="small" style="margin-top:0">Mapa complementario de MapBiomas Chile
+    (Colección&nbsp;3, 30&nbsp;m) para el año seleccionado, indicando en colores específicos los
+    sectores con aumento de área natural o agrícola respecto del año anterior.</p>
+    <svg id="map" role="img" aria-labelledby="maptitle"><title id="maptitle">Mapa de usos del suelo y cambios interanuales de la cuenca del Aconcagua</title></svg>
+    <div class="mapstats" id="mapstats"></div>
+    <div class="maplegend" id="maplegend"></div>
+    <p class="xsmall" id="mapnote" style="margin:6px 0 0"></p>
+  </section>
+
+
+  <section class="card">
+    <h2>Hidrograma y caudal ecológico de referencia</h2>
+    <p class="small" style="margin-top:0">Caudal medio mensual en la cabecera (Chacabuquito,
+    2.400&nbsp;km²) y a la salida del valle agrícola (Romeral, 5.476&nbsp;km²) frente al umbral
+    mensual de referencia ecológica en Romeral (Código de Aguas, Art. 129 bis 1, D.S. 14/2012,
+    línea base previa a la megasequía; no constituye una evaluación legal de derechos de agua
+    preexistentes).</p>
+    <div id="eflow"></div>
+    <svg id="hidro" role="img" aria-labelledby="hidrotitle" style="margin-top:14px"><title id="hidrotitle">Hidrograma mensual de caudal observado en cabecera y valle frente al umbral ecológico en Romeral</title></svg>
+    <div class="note" id="eflownote"></div>
+  </section>
+
+</div><!-- /p-balance -->
+
+<div class="tabpanel" id="p-escenarios" role="tabpanel" aria-labelledby="t-escenarios" hidden>
+  <p class="tabsub">Cambie la superficie de cultivo perenne y su reparto entre especies, y vea
+  cuánto se mueve el consumo. El punto de partida es siempre lo observado ese año.</p>
+
+<!-- ============ panel ============ -->
+<div class="panel" id="panel">
+
+  <aside class="rail" aria-labelledby="escen">
+    <h2 id="escen">Escenario</h2>
+
+    <!-- El total va arriba y no al pie: la columna es mas alta que la pantalla,
+         y al pie quedaria fuera de la vista justo cuando se mueve un control. -->
+    <div class="railsum">
+      <span class="lb">Consumo total</span>
+      <span><span class="vv" id="railv"></span> <span id="raild"></span></span>
+    </div>
+
+    <h3 style="margin-top:16px">Año observado</h3>
+    <div class="yearbtns" id="yearbtns" role="group" aria-label="Año"></div>
+    <div class="yearinfo" id="yearinfo"></div>
+
+    <h3 style="margin-top:16px">Superficie</h3>
+    <div class="sliderrow">
+      <div class="sliderhead">
+        <span class="nm">Superficie perenne</span>
+        <span class="vl" id="areaval"></span>
+      </div>
+      <input type="range" id="area" min="10" max="200" step="1" value="100"
+             aria-label="Superficie de cultivo perenne como porcentaje de la observada ese año">
+      <div class="xsmall" id="areactx"></div>
+    </div>
+
+    <h3 style="margin-top:16px">Composición de cultivos</h3>
+    <p class="xsmall" style="margin-top:2px">Al mover un cultivo, los demás se reparten el resto
+    manteniendo su proporción relativa. La suma es siempre 100&nbsp;%.</p>
+    <div id="sliders"></div>
+
+    <div class="btnrow">
+      <button class="btn primary" id="reset" type="button">Situación actual</button>
+      <button class="btn" id="dry" type="button">Año seco</button>
+      <button class="btn" id="wet" type="button">Año húmedo</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="copy" type="button">Copiar enlace</button>
+      <button class="btn" id="csv" type="button">Descargar CSV</button>
+      <button class="btn" id="print" type="button">Imprimir</button>
+    </div>
+
+    <details class="fold">
+      <summary>De dónde sale la superficie</summary>
+      <div class="note">
+        <strong>Extensión de MapBiomas, composición del catastro.</strong>
+        Las hectáreas son las de la clase <em>cultivo perenne</em> de MapBiomas Chile observada
+        ese año dentro de la cuenca. El reparto entre palto, uva de mesa, nogales, cítricos y
+        otros frutales usa las proporciones del catastro frutícola publicadas en el artículo,
+        porque MapBiomas no separa especies. El cursor mueve la superficie respecto de la
+        observada ese año.
+      </div>
+    </details>
+  </aside>
+
+  <div class="results">
+
+    <section class="card">
+      <h2>Resultado</h2>
+      <div class="heroes" id="heroes"></div>
+      <div class="verdict" id="verdict"></div>
+    </section>
+
+    <section class="card" aria-labelledby="res-exp-h">
+      <h2 id="res-exp-h">Qué representa cada resultado</h2>
+      <p class="small" style="margin-top:0">Guía de lectura estrictamente acotada a los datos y
+      alcances del artículo publicado (SAFER con calibración estable en el valle aluvial,
+      precipitación CHIRPS v3.0, superficie perenne anual de MapBiomas y composición del catastro
+      CIREN-Odepa).</p>
+      <dl class="resgrid">
+        <div class="glossitem">
+          <dt>Consumo total (ETa, hm³/año)</dt>
+          <dd>Volumen anual evapotranspirado por la superficie de cultivo perenne elegida
+          (<code>superficie × ETa × 10</code>), usando las tasas de ETa por grupo frutal medidas
+          por satélite ese año. La banda de incertidumbre (−28&nbsp;% a +43&nbsp;%) es el rango
+          p5–p95 del remuestreo de coeficientes de SAFER en el valle aluvial; acota el volumen
+          absoluto, pero el cambio porcentual frente a lo observado es aritmético cuando solo
+          cambia la superficie.</dd>
+        </div>
+        <div class="glossitem">
+          <dt>Requerimiento neto de riego (ETa − P)</dt>
+          <dd>Fracción de la ETa del cultivo que no alcanza a cubrir la precipitación anual media
+          de la cuenca (P, CHIRPS v3.0) en ese año. Es una aproximación conservadora de primer
+          orden: P incluye la cordillera (con mayor precipitación que el valle) y no descuenta
+          escorrentía, almacenamiento del suelo ni desfase entre precipitación invernal y riego
+          estival. No equivale al caudal extraído ni incluye pérdidas de conducción.</dd>
+        </div>
+        <div class="glossitem">
+          <dt>Exceso sobre matorral nativo (hm³/año)</dt>
+          <dd>Agua adicional evapotranspirada por los cultivos perennes respecto del volumen que
+          evapotranspiraría la misma superficie cubierta por matorral nativo de secano (300 a
+          1.500&nbsp;m de altitud) medido con SAFER el mismo año. Permite dimensionar el consumo
+          extra atribuible a la fruticultura regada frente a la vegetación natural de
+          referencia.</dd>
+        </div>
+        <div class="glossitem">
+          <dt>Barras por cultivo (± DE) y límites</dt>
+          <dd>Cada barra muestra el volumen anual por especie y las líneas finas (±1 desviación
+          estándar espacial) reflejan la heterogeneidad interna entre huertos (manejo, edad,
+          cobertura y microclima). Como esa dispersión interna es comparable a la brecha entre
+          cultivos, sustituir especies mueve poco el total frente a variar la superficie o la
+          precipitación anual. El escenario mantiene fijas las tasas observadas de ETa y no
+          modela eficiencia de riego, bombeo subterráneo ni operación de embalses.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Consumo por cultivo</h2>
+      <p class="small" style="margin-top:0">Volumen anual en hectómetros cúbicos. La línea fina
+      marca la variabilidad espacial dentro de cada cultivo (±1 desviación estándar); el
+      rectángulo punteado, lo observado ese año.</p>
+      <svg id="bars" role="img" aria-labelledby="barstitle"><title id="barstitle">Consumo de agua por cultivo</title></svg>
+    </section>
+
+    <section class="card">
+      <h2>Los números</h2>
+      <p class="small" style="margin-top:0">La misma información del escenario, en tabla.</p>
+      <div style="overflow-x:auto"><table id="tbl"></table></div>
+    </section>
+
+  </div>
+</div>
+</div><!-- /p-escenarios -->
+
+<footer>
+  <p>
+    <strong>Método.</strong> Evapotranspiración real estimada con el algoritmo SAFER sobre
+    imágenes Landsat y forzamiento ERA5-Land. Límite de cuenca: el mismo archivo del artículo.
+    Usos del suelo y superficie perenne anual: MapBiomas Chile, Colección&nbsp;3 (30&nbsp;m).
+    Caudales y umbrales de caudal ecológico: Dirección General de Aguas. Composición entre
+    especies frutícolas: catastro frutícola CIREN-Odepa, en las proporciones publicadas en el
+    artículo. La contabilidad es <span class="xsmall">volumen = superficie × ETa × 10</span>,
+    con el resultado en hectómetros cúbicos.
+  </p>
+  <p>
+    <strong>Limitaciones.</strong> <code>ETa − precipitación</code> es una aproximación de primer
+    orden al requerimiento neto de riego: no descuenta escorrentía ni intercepción, no considera el
+    agua almacenada en el suelo y no recoge el desfase entre la precipitación y la demanda. Los
+    valores de ETa por cultivo se observaron bajo el manejo y en las ubicaciones actuales, de modo
+    que llevar un cultivo a donde hoy hay otro no reproduciría exactamente el mismo valor. La
+    superficie perenne viene de MapBiomas año a año, pero la composición entre especies frutícolas
+    proviene del catastro de 2023 y se mantiene fija en toda la serie.
+  </p>
+  <p>
+    Código bajo licencia MIT; datos y textos bajo CC BY 4.0. Reutilización libre citando
+    el artículo. <span id="repolink"></span>
+  </p>
+</footer>
+
+</div>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script src="data/datos.js"></script>
+<script>
+(function(){
+"use strict";
+var D = window.SIM_DATA;
+if(!D){document.querySelector(".wrap").insertAdjacentHTML("beforeend",
+  '<div class="note">No se pudieron cargar los datos (data/datos.js).</div>');return;}
+
+/* ---------- constantes y utilidades ---------- */
+var SERIES = ["--s1","--s2","--s3","--s4","--s5"];
+var CULT = D.cultivos;
+var ANIOS = D.anios;
+/* La superficie ya no es una constante: es la observada cada ano por
+   MapBiomas (clase 36, cultivo perenne). Del catastro solo sobrevive la
+   composicion entre cultivos. */
+var SUP = (D.superficie_anual && D.superficie_anual.ha) || null;
+function areaObs(anio){
+  return SUP ? SUP[anio] : D.superficie_muestra_ha;
+}
+var CUENCA_HA = D.geo.cuenca.area_ha;
+/* Envolvente de incertidumbre del valle aluvial (Monte Carlo sobre el par de
+   coeficientes del algoritmo). Es el estrato donde esta la fruticultura. */
+var ENV = (function(){
+  for(var i=0;i<D.incertidumbre.length;i++){
+    if(/valley/i.test(D.incertidumbre[i].estrato)) return D.incertidumbre[i];
+  }
+  return D.incertidumbre[0];
+})();
+
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function fmt(x,d){
+  if(x===null||x===undefined||!isFinite(x)) return "–";
+  return x.toLocaleString("es-CL",{minimumFractionDigits:d===undefined?1:d,
+                                  maximumFractionDigits:d===undefined?1:d});
+}
+function pct(x,d){return fmt(x,d===undefined?1:d)+" %";}
+function el(t,c,x){var e=document.createElement(t); if(c)e.className=c;
+  if(x!==undefined)e.textContent=x; return e;}
+
+/* ---------- estado ---------- */
+var state = {
+  tab: "explicacion",
+  anio: "2021",
+  areaPct: 100,
+  showCambios: true,
+  shares: (function(){var s={};CULT.forEach(function(c){s[c.id]=c.proporcion_base;});return s;})()
+};
+var BASE_SHARES = JSON.parse(JSON.stringify(state.shares));
+
+/* ---------- motor ---------- */
+/* V = superficie x ETa x 10 / 1e6  ->  hm3 (= Mm3)
+   1 ha x 1 mm = 10 m3                                                     */
+function calc(anio, areaHa, shares){
+  var P = D.precipitacion_mm[anio];
+  var per = [], V = 0, Vn = 0, SD = 0;
+  CULT.forEach(function(c){
+    var a   = areaHa * shares[c.id];
+    var eta = c.eta_mm[anio];
+    var sd  = c.eta_sd[anio];
+    var v   = a * eta * 10 / 1e6;
+    var vn  = a * Math.max(eta - P, 0) * 10 / 1e6;
+    V += v; Vn += vn; SD += a * sd * 10 / 1e6;
+    per.push({id:c.id, nombre:c.nombre, ha:a, eta:eta, sd:sd, v:v, vn:vn,
+              sdv:a * sd * 10 / 1e6});
+  });
+  var nat = D.referencia_nativa.serie[anio];
+  return {P:P, per:per, V:V, Vn:Vn, SDv:SD,
+          Vnat: areaHa * nat.eta_mm * 10 / 1e6, etaNat: nat.eta_mm};
+}
+function areaHa(){return areaObs(state.anio) * state.areaPct / 100;}
+function current(){return calc(state.anio, areaHa(), state.shares);}
+/* La referencia es la superficie observada de ESE ano con la composicion
+   actual: asi el "0 %" del panel significa "lo que de verdad hubo", y no un
+   ano cualquiera tomado como patron. */
+function baseline(){return calc(state.anio, areaObs(state.anio), BASE_SHARES);}
+
+/* Reparto en cascada: el resto se distribuye entre los demas cultivos
+   conservando su proporcion relativa actual. */
+function setShare(id, v){
+  v = Math.max(0, Math.min(1, v));
+  var others = CULT.filter(function(c){return c.id!==id;});
+  var sum = 0; others.forEach(function(c){sum += state.shares[c.id];});
+  var rest = 1 - v;
+  state.shares[id] = v;
+  if(sum <= 1e-9){
+    others.forEach(function(c){state.shares[c.id] = rest/others.length;});
+  }else{
+    others.forEach(function(c){state.shares[c.id] = state.shares[c.id]/sum*rest;});
+  }
+}
+
+/* ---------- escenario en la URL ----------
+   Permite enviar un escenario concreto y no el simulador en blanco. Se usa
+   replaceState para no llenar el historial mientras se arrastra un control. */
+function readHash(){
+  var h = location.hash.replace(/^#/,"");
+  if(!h || h.indexOf("=") < 0) return false;
+  var q = {};
+  h.split("&").forEach(function(kv){
+    var i = kv.indexOf("=");
+    if(i>0) q[kv.slice(0,i)] = decodeURIComponent(kv.slice(i+1));
+  });
+  var ok = false;
+  if(q.t){ state.tab = q.t; ok = true; }
+  if(q.y && ANIOS.indexOf(q.y) >= 0){ state.anio = q.y; ok = true; }
+  if(q.a){
+    var a = parseFloat(q.a);
+    if(isFinite(a)){ state.areaPct = Math.max(10, Math.min(200, Math.round(a))); ok = true; }
+  }
+  if(q.p){
+    var ps = q.p.split(",").map(function(x){return parseFloat(x);});
+    var good = ps.length === CULT.length && ps.every(function(x){return isFinite(x) && x >= 0;});
+    var sum  = good ? ps.reduce(function(a,b){return a+b;},0) : 0;
+    if(good && sum > 0){
+      CULT.forEach(function(c,i){ state.shares[c.id] = ps[i]/sum; });
+      ok = true;
+    }
+  }
+  return ok;
+}
+function writeHash(){
+  /* Si la composicion es la actual se omite del enlace: asi la URL queda
+     limpia en el caso comun y, sobre todo, no se reintroduce el error de
+     redondeo que tendria al volver a leerla. Cuando si cambia van tres
+     decimales, suficientes para que el viaje de ida y vuelta no mueva
+     ninguna cifra que la pagina muestre. */
+  var cambiada = CULT.some(function(c){
+    return Math.abs(state.shares[c.id] - BASE_SHARES[c.id]) > 1e-6; });
+  var h = "#t="+state.tab+"&y="+state.anio+"&a="+state.areaPct;
+  if(cambiada){
+    h += "&p=" + CULT.map(function(c){
+      return (state.shares[c.id]*100).toFixed(3); }).join(",");
+  }
+  if(h !== location.hash){
+    try{ history.replaceState(null, "", h); }catch(e){ /* file:// puede rechazarlo */ }
+  }
+}
+
+/* ---------- controles ---------- */
+/* El ano es estado compartido: la pestana del balance y la de escenarios
+   miran el mismo. Por eso hay dos grupos de botones y un solo state.anio. */
+var GRUPOS_ANIO = ["yearbtns", "yearbtns2"].map(function(id){
+  return document.getElementById(id);
+}).filter(Boolean);
+
+GRUPOS_ANIO.forEach(function(caja){
+  ANIOS.forEach(function(y){
+    var b = el("button","yb",y); b.type="button";
+    b.setAttribute("aria-pressed", String(y===state.anio));
+    b.addEventListener("click",function(){state.anio=y;render();});
+    caja.appendChild(b);
+  });
+});
+
+var slidersBox = document.getElementById("sliders");
+CULT.forEach(function(c,i){
+  var row = el("div","sliderrow");
+  var head = el("div","sliderhead");
+  var nm = el("span","nm");
+  var sw = el("span","swatch"); sw.style.background = "var("+SERIES[i]+")";
+  nm.appendChild(sw); nm.appendChild(el("span",null,c.nombre));
+  var vl = el("span","vl"); vl.id = "v_"+c.id;
+  head.appendChild(nm); head.appendChild(vl);
+  var inp = document.createElement("input");
+  inp.type="range"; inp.min="0"; inp.max="100"; inp.step="0.5"; inp.id="s_"+c.id;
+  inp.setAttribute("aria-label","Proporción de "+c.nombre);
+  inp.addEventListener("input",function(){setShare(c.id, +inp.value/100); render();});
+  row.appendChild(head); row.appendChild(inp);
+  slidersBox.appendChild(row);
+});
+
+document.getElementById("area").addEventListener("input",function(){
+  state.areaPct = +this.value; render();
+});
+var chkCambios = document.getElementById("show-cambios");
+if(chkCambios){
+  chkCambios.addEventListener("change", function(){
+    state.showCambios = this.checked;
+    if(visible("p-balance")) drawMap();
+  });
+}
+document.getElementById("reset").addEventListener("click",function(){
+  state.shares = JSON.parse(JSON.stringify(BASE_SHARES));
+  state.areaPct = 100; document.getElementById("area").value = 100; render();
+});
+document.getElementById("dry").addEventListener("click",function(){state.anio="2021";render();});
+document.getElementById("wet").addEventListener("click",function(){state.anio="2024";render();});
+document.getElementById("print").addEventListener("click",function(){window.print();});
+document.getElementById("jump").addEventListener("click",function(){
+  mostrar("escenarios", true);
+});
+var jumpBal = document.getElementById("jump-balance");
+if(jumpBal) jumpBal.addEventListener("click",function(){ mostrar("balance", true); });
+Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(b){
+  b.addEventListener("click", function(){ mostrar(b.getAttribute("data-go"), true); });
+});
+
+/* copiar el enlace del escenario */
+var copyBtn = document.getElementById("copy");
+copyBtn.addEventListener("click",function(){
+  writeHash();
+  function done(ok){
+    copyBtn.textContent = ok ? "Enlace copiado" : "Copie desde la barra";
+    copyBtn.disabled = true;
+    setTimeout(function(){copyBtn.textContent="Copiar enlace";copyBtn.disabled=false;},1800);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(location.href).then(function(){done(true);},
+                                                      function(){done(false);});
+  }else{ done(false); }
+});
+
+/* descargar el escenario en CSV (punto y coma y coma decimal, para es-CL) */
+document.getElementById("csv").addEventListener("click",function(){
+  var cur = current(), base = baseline();
+  function q(s){ s = String(s); return /[";\r\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+  var rows = [];
+  rows.push(["# Simulador hidrico Aconcagua - escenario exportado"]);
+  rows.push(["# Articulo: doi 10.1016/j.ecohyd.2026.100843"]);
+  rows.push(["# Datos de evapotranspiracion: doi 10.5281/zenodo.18603158"]);
+  rows.push(["# Ano", state.anio]);
+  rows.push(["# Precipitacion de la cuenca (mm)", fmt(cur.P,0)]);
+  rows.push(["# Superficie del escenario (ha)", fmt(areaHa(),0)]);
+  rows.push(["# Superficie perenne observada ese ano (ha)", fmt(areaObs(state.anio),0)]);
+  rows.push(["# Fuente de la superficie", (D.superficie_anual || {}).fuente || "catastro frutal 2023"]);
+  rows.push(["# Composicion entre cultivos", "proporciones del catastro fruticola, segun el articulo"]);
+  rows.push(["# Enlace del escenario", location.href]);
+  rows.push([]);
+  rows.push(["Cultivo","Proporcion (%)","Superficie (ha)","ETa (mm/ano)",
+             "DE espacial (mm/ano)","Consumo (hm3/ano)","Requerimiento neto (hm3/ano)",
+             "Situacion actual (hm3/ano)"]);
+  cur.per.forEach(function(p,i){
+    rows.push([p.nombre, fmt(state.shares[p.id]*100,1), fmt(p.ha,0), fmt(p.eta,0),
+               fmt(p.sd,0), fmt(p.v,2), fmt(p.vn,2), fmt(base.per[i].v,2)]);
+  });
+  rows.push(["Total","100,0",fmt(areaHa(),0),"","",fmt(cur.V,2),fmt(cur.Vn,2),fmt(base.V,2)]);
+  rows.push(["Matorral nativo, misma superficie","",fmt(areaHa(),0),fmt(cur.etaNat,0),
+             "",fmt(cur.Vnat,2),"",""]);
+  rows.push([]);
+  rows.push(["# Incertidumbre del consumo total (envolvente Monte Carlo, valle aluvial)"]);
+  rows.push(["# Limite inferior (hm3/ano)", fmt(cur.V*(1+ENV.env_inf_pct/100),2)]);
+  rows.push(["# Limite superior (hm3/ano)", fmt(cur.V*(1+ENV.env_sup_pct/100),2)]);
+
+  var txt = rows.map(function(r){return r.map(q).join(";");}).join("\r\n");
+  var blob = new Blob(["﻿"+txt], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "aconcagua_escenario_"+state.anio+".csv";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},0);
+});
+
+var themebtn = document.getElementById("themebtn");
+themebtn.addEventListener("click",function(){
+  var now = document.documentElement.getAttribute("data-theme");
+  var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var next = now ? (now==="dark"?"light":"dark") : (prefersDark?"light":"dark");
+  document.documentElement.setAttribute("data-theme", next);
+  try{localStorage.setItem("acg-tema", next);}catch(e){}
+  render();
+});
+try{var t=localStorage.getItem("acg-tema"); if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}
+
+/* ---------- tooltip ---------- */
+var tip = document.getElementById("tip");
+function showTip(ev,title,body){
+  tip.innerHTML = '<div class="tt"></div><div class="bd"></div>';
+  tip.querySelector(".tt").textContent = title;
+  tip.querySelector(".bd").textContent = body;
+  tip.style.opacity = 1;
+  var x = ev.clientX + 14, y = ev.clientY + 14;
+  if(x + 240 > window.innerWidth) x = ev.clientX - 240;
+  if(y + 90 > window.innerHeight) y = ev.clientY - 90;
+  tip.style.left = x+"px"; tip.style.top = y+"px";
+}
+function hideTip(){tip.style.opacity = 0;}
+function hoverable(node,title,body){
+  node.classList.add("hit");
+  node.addEventListener("mousemove",function(e){showTip(e,title,body);});
+  node.addEventListener("mouseleave",hideTip);
+  node.addEventListener("touchstart",function(e){
+    showTip(e.touches[0],title,body);},{passive:true});
+}
+
+/* ---------- SVG helpers ---------- */
+var NS="http://www.w3.org/2000/svg";
+function mk(t,a){var e=document.createElementNS(NS,t);
+  for(var k in a) if(a[k]!==undefined&&a[k]!==null) e.setAttribute(k,a[k]);
+  return e;}
+function txt(x,y,s,a){var e=mk("text",a||{}); e.setAttribute("x",x); e.setAttribute("y",y);
+  e.textContent=s; return e;}
+function clear(svg){ while(svg.childNodes.length>1) svg.removeChild(svg.lastChild); }
+
+/* El SVG escala con el ancho del contenedor, de modo que un font-size fijo en
+   unidades de viewBox se ve diminuto en el movil y enorme en el escritorio.
+   Esta funcion devuelve el tamano, en unidades, que rinde los pixeles pedidos,
+   acotado para que el rotulo nunca domine la figura ni desaparezca. */
+function fsz(svg, vbW, px, minU, maxU){
+  var w = svg.clientWidth || svg.getBoundingClientRect().width || 600;
+  var u = px * vbW / w;
+  if(minU !== undefined) u = Math.max(minU, u);
+  if(maxU !== undefined) u = Math.min(maxU, u);
+  return Math.round(u*10)/10;
+}
+
+/* ---------- serie 2014-2024: un solo panel, en milimetros ----------
+   Las tres series van en milimetros al ano y POR HECTAREA, no en volumen de
+   la cuenca. La superficie ya es la observada cada ano por MapBiomas, de modo
+   que un volumen seria defendible; aun asi la figura de apertura se queda en
+   intensidad, porque es la que aisla el hallazgo. Un volumen mezcla dos
+   efectos —cuanta agua pide cada hectarea y cuantas hectareas hay— y la
+   superficie perenne de MapBiomas tiene en 2021 una caida que podria ser
+   reclasificacion y no arranque de huertos. La intensidad no depende de esa
+   duda. Los volumenes viven en el panel del escenario, donde la superficie se
+   declara y se puede mover. Al compartir unidad, las tres series caben en un
+   solo eje y no hacen falta dos paneles. */
+function drawSerie(){
+  var svg = document.getElementById("serie");
+  clear(svg);
+  var W = 760;
+  var ancho = svg.clientWidth || svg.getBoundingClientRect().width || 600;
+  var est = ancho < 560;              /* pantalla estrecha */
+  var H = est ? 392 : 300;
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+
+  var F  = fsz(svg, W, 12.5, 11, 25);
+  var FS = fsz(svg, W, 11,   10, 22);
+
+  var padL = 56, padR = est ? 26 : 180;
+  var plotW = W - padL - padR;
+  var xs = ANIOS.map(function(y,i){
+    return padL + (ANIOS.length>1 ? plotW*i/(ANIOS.length-1) : plotW/2);
+  });
+
+  /* siempre la situacion actual, no el escenario del panel de abajo */
+  var Ps = ANIOS.map(function(y){return D.precipitacion_mm[y];});
+  var Es = [], Ns = [];
+  ANIOS.forEach(function(y){
+    var A = areaObs(y);
+    var r = calc(y, A, BASE_SHARES);
+    Es.push(r.V  * 1e6 / (A*10));    /* hm3 -> mm por hectarea */
+    Ns.push(r.Vn * 1e6 / (A*10));
+  });
+
+  var t = est ? 104 : 68, b = est ? 318 : 244;
+  var tope = Math.max.apply(null, Es.concat(Ps)) * 1.10;
+  function Y(v){ return b - v/tope*(b-t); }
+
+  var sel = ANIOS.indexOf(state.anio);
+
+  /* resaltado del año del escenario, detrás de todo */
+  if(sel >= 0 && ANIOS.length > 1){
+    var half = plotW/(ANIOS.length-1)/2;
+    var rx0 = Math.max(2, xs[sel]-half), rx1 = Math.min(W-2, xs[sel]+half);
+    svg.appendChild(mk("rect",{x:rx0, y:t-14, width:rx1-rx0,
+      height:(b+8)-(t-14), fill:css("--surface-2"), rx:5}));
+  }
+
+  /* rejilla discreta cada 250 mm */
+  for(var g=250; g<tope; g+=250){
+    svg.appendChild(mk("path",{d:"M"+padL+" "+Y(g).toFixed(1)+"H"+(padL+plotW),
+      stroke:css("--line"), "stroke-width":1}));
+    svg.appendChild(txt(padL-8, Y(g)+FS*0.35, String(g),
+      {"text-anchor":"end","font-size":FS,fill:css("--text-3")}));
+  }
+  svg.appendChild(mk("path",{d:"M"+padL+" "+b+"H"+(padL+plotW),
+    stroke:css("--line-strong"),"stroke-width":1}));
+  svg.appendChild(txt(padL-8, b-2, "0",
+    {"text-anchor":"end","font-size":FS,fill:css("--text-3")}));
+
+  svg.appendChild(txt(padL, est ? 28 : 20, "Milímetros al año, por hectárea",
+    {"font-size":F,"font-weight":"650",fill:css("--text-1")}));
+
+  var CP = css("--seq-250");   /* precipitación: magnitud, rampa de un solo tono */
+  var CE = css("--s3");        /* lo que evapora el frutal */
+  var CN = css("--s2");        /* lo que hay que aportar con riego */
+
+  /* leyenda: tres series, y las barras no se pueden rotular al final */
+  var ly = est ? 58 : 44, lx0 = padL;
+  [[CP,"Precipitación","barra"],[CE,"Evapotranspiración",""],[CN,"Requerimiento neto",""]]
+    .forEach(function(it, k){
+      if(est && k===2){ lx0 = padL; ly += F*1.7; }    /* segunda fila */
+      if(it[2]==="barra"){
+        svg.appendChild(mk("rect",{x:lx0, y:ly-F*0.78, width:11, height:F*0.86,
+          rx:2, fill:it[0]}));
+      }else{
+        svg.appendChild(mk("path",{d:"M"+lx0+" "+(ly-F*0.34)+"h11",
+          stroke:it[0],"stroke-width":2.4,"stroke-linecap":"round"}));
+      }
+      svg.appendChild(txt(lx0+16, ly, it[1],
+        {"font-size":FS,"font-weight":"650",fill:it[0]}));
+      lx0 += 26 + it[1].length * FS * 0.54;
+    });
+
+  /* barras de precipitacion */
+  var bw = Math.min(26, plotW/ANIOS.length*0.58);
+  ANIOS.forEach(function(y,i){
+    var h = Math.max(1.5, b - Y(Ps[i]));
+    var gg = mk("g",{});
+    gg.appendChild(mk("rect",{x:xs[i]-bw/2, y:b-h, width:bw, height:h, rx:3,
+      fill:i===sel ? css("--seq-450") : CP,
+      stroke:css("--surface-1"),"stroke-width":1.5}));
+    hoverable(gg, y, "Precipitación de la cuenca: "+fmt(Ps[i],0)+" mm");
+    svg.appendChild(gg);
+  });
+
+  function linea(vals, color, nombre, dy){
+    var d = "";
+    vals.forEach(function(v,i){ d += (i?"L":"M")+xs[i].toFixed(1)+" "+Y(v).toFixed(1); });
+    svg.appendChild(mk("path",{d:d, fill:"none", stroke:color,
+      "stroke-width":2, "stroke-linejoin":"round", "stroke-linecap":"round"}));
+    vals.forEach(function(v,i){
+      var gg = mk("g",{});
+      gg.appendChild(mk("circle",{cx:xs[i], cy:Y(v), r:i===sel?5:3.4, fill:color,
+        stroke:css("--surface-1"),"stroke-width":2}));
+      hoverable(gg, ANIOS[i], nombre+": "+fmt(v,0)+" mm por hectárea");
+      svg.appendChild(gg);
+    });
+    if(!est){
+      var last = vals.length-1;
+      svg.appendChild(txt(xs[last]+12, Y(vals[last])+dy, nombre,
+        {"font-size":F,"font-weight":"650",fill:color}));
+      svg.appendChild(txt(xs[last]+12, Y(vals[last])+dy+F*1.18, fmt(vals[last],0)+" mm",
+        {"font-size":FS,fill:css("--text-2")}));
+    }
+  }
+  linea(Es, CE, "Evapotranspiración",  -F*0.45);
+  linea(Ns, CN, "Requerimiento neto",  +F*0.90);
+
+  /* ano completo en los extremos y en el seleccionado */
+  ANIOS.forEach(function(y,i){
+    var entero = (i===0 || i===ANIOS.length-1 || i===sel);
+    svg.appendChild(txt(xs[i], b+FS*2, entero ? y : y.slice(2),
+      {"text-anchor":"middle","font-size":FS,
+       "font-weight": i===sel ? "650" : "400",
+       fill: i===sel ? css("--text-1") : css("--text-3")}));
+  });
+}
+
+/* ---------- mapas de la pestaña 2: ETa de cuenca y usos + cambios ---------- */
+function setSvgImgHref(img, href){
+  var url = location.protocol === "file:" ? href : href + (href.indexOf("?")<0 ? "?v=2" : "&v=2");
+  img.setAttributeNS("http://www.w3.org/1999/xlink","href",url);
+  img.setAttribute("href",url);
+  img.addEventListener("error", function(){
+    if(img.dataset.retried) return;
+    img.dataset.retried = "1";
+    setTimeout(function(){
+      var u = href + (href.indexOf("?")<0 ? "?r=1" : "&r=1");
+      img.setAttributeNS("http://www.w3.org/1999/xlink","href",u);
+      img.setAttribute("href",u);
+    }, 280);
+  });
+}
+
+function drawBasinOverlay(svg, px, FE){
+  /* contorno de la cuenca en SVG para adaptarse al tema claro y oscuro */
+  var ring = D.geo.cuenca.contorno, d = "";
+  for(var i=0;i<ring.length;i++){
+    var p = px(ring[i][0], ring[i][1]);
+    d += (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);
+  }
+  d += "Z";
+  /* --text-3 y no --line-strong: en modo oscuro el contorno se perdía */
+  svg.appendChild(mk("path",{d:d, fill:"none", stroke:css("--text-3"),
+                             "stroke-width":1.8, "stroke-linejoin":"round"}));
+
+  /* estaciones fluviométricas DGA */
+  var est = D.geo.estaciones || {};
+  ["CHC","RMR"].forEach(function(k){
+    if(!est[k]) return;
+    var p = px(est[k].lon, est[k].lat);
+    var g = mk("g",{});
+    g.appendChild(mk("circle",{cx:p[0],cy:p[1],r:7,fill:css("--surface-1"),
+                               stroke:css("--text-2"),"stroke-width":2.5}));
+    g.appendChild(txt(p[0], p[1]+FE*1.3, k==="RMR"?"Romeral":"Chacabuquito",
+      {"text-anchor":"middle","font-size":FE,fill:css("--text-1"),
+       stroke:css("--surface-1"),"stroke-width":4,"stroke-linejoin":"round",
+       "paint-order":"stroke"}));
+    hoverable(g, est[k].nombre, "Estación fluviométrica DGA · "+est[k].bna);
+    svg.appendChild(g);
+  });
+}
+
+function drawEtaMap(){
+  var svg = document.getElementById("map-eta");
+  if(!svg) return;
+  clear(svg);
+
+  var ex = D.geo.extension;
+  var me = D.geo.mapa_eta;
+  var kx = Math.cos(-32.72*Math.PI/180);
+  var W = 1000;
+  var H = Math.round(W*(ex.norte-ex.sur)/((ex.este-ex.oeste)*kx));
+  var TOP = 24;
+  svg.setAttribute("viewBox","0 "+(-TOP)+" "+W+" "+(H+TOP+26));
+
+  var mt = document.getElementById("mapetatitle");
+  if(mt) mt.textContent = "Mapa de evapotranspiración real anual de la cuenca del Aconcagua en "+state.anio;
+
+  var FE = fsz(svg, W, 11.5, 15, 28);
+  function px(lon,lat){
+    return [ (lon-ex.oeste)/(ex.este-ex.oeste)*W,
+             (ex.norte-lat)/(ex.norte-ex.sur)*H ];
+  }
+
+  var r = me && me.extension;
+  if(r && me.patron){
+    var href = me.patron.replace("{anio}", state.anio);
+    var a = px(r.oeste, r.norte), b = px(r.este, r.sur);
+    var img = mk("image",{x:a[0], y:a[1], width:(b[0]-a[0]), height:(b[1]-a[1]),
+                          preserveAspectRatio:"none"});
+    setSvgImgHref(img, href);
+    svg.appendChild(img);
+  }
+
+  drawBasinOverlay(svg, px, FE);
+
+  /* barra de color continua y estación DGA */
+  var leg = document.getElementById("etalegend");
+  if(leg && me && me.escala){
+    leg.innerHTML = "";
+    var cbar = el("div","cbar");
+    var bar = el("div","cbar-bar");
+    bar.style.background = "linear-gradient(to right, "
+      + me.escala.map(function(p){ return p.color; }).join(", ") + ")";
+    cbar.appendChild(bar);
+    var ticks = el("div","cbar-ticks");
+    ["0","400","800","≥ 1.200 mm/año"].forEach(function(t){
+      ticks.appendChild(el("span",null,t));
+    });
+    cbar.appendChild(ticks);
+    leg.appendChild(cbar);
+
+    var estItem = el("span","maplegend");
+    estItem.style.marginTop = "0";
+    var it = el("span","item");
+    it.appendChild(el("span","dot-est"));
+    it.appendChild(el("span",null,"Estación fluviométrica DGA"));
+    estItem.appendChild(it);
+    leg.appendChild(estItem);
+  }
+
+  var enote = document.getElementById("etanote");
+  if(enote && me){
+    var rs = (me.resumen || {})[state.anio];
+    var volTxt = "";
+    if(rs){
+      var lo = rs.et_hm3 * (1 + ENV.env_inf_pct/100);
+      var hi = rs.et_hm3 * (1 + ENV.env_sup_pct/100);
+      volTxt = "En "+state.anio+": ETa medio de cuenca "+fmt(rs.eta_medio_mm,0)
+        +" mm/año (percentil 90: "+fmt(rs.p90_mm,0)+" mm/año; total "+fmt(rs.et_hm3,0)
+        +" hm³, banda de incertidumbre "+fmt(lo,0)+" a "+fmt(hi,0)+" hm³). ";
+    }
+    enote.textContent = volTxt
+      + "Fuente: SAFER / Landsat / ERA5-Land (30 m, Zenodo), recortado al límite de la cuenca.";
+  }
+}
+
+function drawMap(){
+  var svg = document.getElementById("map");
+  clear(svg);
+
+  var ex = D.geo.extension;
+  var mu = D.geo.mapa_usos;
+  var mc = D.geo.mapa_cambios;
+  var cambio = (mc && mc.serie) ? mc.serie[state.anio] : null;
+  var mostrarCambio = !!(cambio && state.showCambios);
+
+  var kx = Math.cos(-32.72*Math.PI/180);
+  var W = 1000;
+  var H = Math.round(W*(ex.norte-ex.sur)/((ex.este-ex.oeste)*kx));
+  var TOP = 24;
+  svg.setAttribute("viewBox","0 "+(-TOP)+" "+W+" "+(H+TOP+26));
+
+  var mt = document.getElementById("maptitle");
+  if(mt) mt.textContent = "Mapa de usos del suelo y cambios interanuales de la cuenca del Aconcagua en "+state.anio;
+
+  var FE = fsz(svg, W, 11.5, 15, 28);
+  function px(lon,lat){
+    return [ (lon-ex.oeste)/(ex.este-ex.oeste)*W,
+             (ex.norte-lat)/(ex.norte-ex.sur)*H ];
+  }
+
+  /* actualizar control de cambios según el año */
+  var wrap = document.getElementById("cambios-wrap");
+  var chk  = document.getElementById("show-cambios");
+  var clbl = document.getElementById("cambios-lbl");
+  if(chk && clbl && wrap){
+    if(cambio){
+      chk.disabled = false;
+      chk.checked = state.showCambios;
+      wrap.classList.remove("off");
+      clbl.textContent = "Resaltar cambios ("+cambio.desde+" → "+state.anio+")";
+    }else{
+      chk.disabled = true;
+      chk.checked = false;
+      wrap.classList.add("off");
+      clbl.textContent = "Sin año previo en "+state.anio;
+    }
+  }
+
+  /* capa base: usos del suelo del año seleccionado */
+  var r = mu && mu.extension;
+  if(r && mu.patron){
+    var href = mu.patron.replace("{anio}", state.anio);
+    var a = px(r.oeste, r.norte), b = px(r.este, r.sur);
+    var img = mk("image",{x:a[0], y:a[1], width:(b[0]-a[0]), height:(b[1]-a[1]),
+                          opacity: mostrarCambio ? 0.86 : 1,
+                          preserveAspectRatio:"none"});
+    setSvgImgHref(img, href);
+    svg.appendChild(img);
+  }
+
+  /* capa de cambios interanuales (ganancia natural / ganancia agrícola) */
+  if(mostrarCambio && mc && mc.patron && mc.extension){
+    var rc = mc.extension;
+    var hrefC = mc.patron.replace("{anio}", state.anio);
+    var ac = px(rc.oeste, rc.norte), bc = px(rc.este, rc.sur);
+    var imgC = mk("image",{x:ac[0], y:ac[1], width:(bc[0]-ac[0]), height:(bc[1]-ac[1]),
+                           preserveAspectRatio:"none"});
+    setSvgImgHref(imgC, hrefC);
+    svg.appendChild(imgC);
+  }
+
+  drawBasinOverlay(svg, px, FE);
+
+  /* resumen cuantitativo de cambios interanuales */
+  var stats = document.getElementById("mapstats");
+  if(stats){
+    stats.innerHTML = "";
+    if(cambio && mc && mc.leyenda){
+      var colNat = mc.leyenda[0] ? mc.leyenda[0].color : "#15803d";
+      var colAgr = mc.leyenda[1] ? mc.leyenda[1].color : "#e11d74";
+      function chip(col, texto){
+        var c = el("span","chip");
+        var sw = el("span","swatch"); sw.style.background = col;
+        c.appendChild(sw);
+        c.appendChild(el("span",null,texto));
+        return c;
+      }
+      var sNat = (cambio.neto_natural_ha>=0?"+":"−")+fmt(Math.abs(cambio.neto_natural_ha),0);
+      var sAgr = (cambio.neto_agricola_ha>=0?"+":"−")+fmt(Math.abs(cambio.neto_agricola_ha),0);
+      stats.appendChild(chip(colNat, "+"+fmt(cambio.ganancia_natural_ha,0)
+        +" ha área natural (neto "+sNat+" ha)"));
+      stats.appendChild(chip(colAgr, "+"+fmt(cambio.ganancia_agricola_ha,0)
+        +" ha área agrícola (neto "+sAgr+" ha)"));
+      stats.appendChild(el("span","xsmall","Cambios "+cambio.desde+" → "+state.anio));
+    }else{
+      stats.appendChild(el("span","xsmall",
+        "2014 es el primer año de la serie: seleccione un año entre 2015 y 2024 para ver los cambios respecto del año anterior."));
+    }
+  }
+
+  /* leyenda de las clases base, los colores de cambio y estaciones */
+  var leg = document.getElementById("maplegend");
+  if(leg && mu && mu.leyenda){
+    leg.innerHTML = "";
+    mu.leyenda.forEach(function(it){
+      var item = el("span","item");
+      var sw = el("span","swatch"); sw.style.background = it.color;
+      item.appendChild(sw);
+      item.appendChild(el("span",null,it.etiqueta));
+      leg.appendChild(item);
+    });
+    if(cambio && mc && mc.leyenda){
+      mc.leyenda.forEach(function(it){
+        var item = el("span","item");
+        var sw = el("span","swatch"); sw.style.background = it.color;
+        item.appendChild(sw);
+        item.appendChild(el("span",null,it.etiqueta));
+        leg.appendChild(item);
+      });
+    }
+    var estItem = el("span","item");
+    estItem.appendChild(el("span","dot-est"));
+    estItem.appendChild(el("span",null,"Estación fluviométrica DGA"));
+    leg.appendChild(estItem);
+  }
+  var mnote = document.getElementById("mapnote");
+  if(mnote && mu){
+    var nm = (mu.nota_mosaico || "")
+      .replace(/\bvacio\b/g, "vacío")
+      .replace(/\bsi hay\b/g, "sí hay");
+    mnote.textContent = nm
+      + " Los cambios anuales resaltan píxeles que pasan a vegetación natural o a agricultura (anual o perenne) desde el año previo."
+      + " Fuente: MapBiomas Chile, Colección 3 (30 m), recortado al límite de la cuenca.";
+  }
+}
+
+/* ---------- barras por cultivo ---------- */
+function drawBars(cur, base){
+  var svg = document.getElementById("bars");
+  clear(svg);
+
+  var W=560, rowH=46, padL=132, padR=68, top=22;
+  var H = top + cur.per.length*rowH + 16;
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  var F = fsz(svg, W, 12.5, 11, 20);
+
+  var maxV = 0;
+  cur.per.forEach(function(p){maxV=Math.max(maxV, p.v + p.sdv);});
+  base.per.forEach(function(p){maxV=Math.max(maxV, p.v);});
+  if(maxV<=0) maxV=1;
+  var plotW = W - padL - padR;
+  function sx(v){return padL + v/maxV*plotW;}
+
+  cur.per.forEach(function(p,i){
+    var bi = base.per[i];
+    var y = top + i*rowH;
+    var cy = y + rowH/2;
+    var g = mk("g",{});
+
+    /* referencia: situacion actual, punteada detras */
+    if(Math.abs(bi.v-p.v) > 1e-6){
+      g.appendChild(mk("rect",{x:padL, y:cy-13, width:Math.max(1,sx(bi.v)-padL), height:26,
+        rx:4, fill:"none", stroke:css("--line-strong"), "stroke-width":1,
+        "stroke-dasharray":"3 3"}));
+    }
+    /* barra del escenario */
+    g.appendChild(mk("rect",{x:padL, y:cy-10, width:Math.max(2,sx(p.v)-padL), height:20,
+      rx:4, fill:"var("+SERIES[i]+")"}));
+    /* variabilidad espacial dentro del cultivo */
+    if(p.sdv>0){
+      var x1=sx(Math.max(0,p.v-p.sdv)), x2=sx(p.v+p.sdv);
+      g.appendChild(mk("path",{d:"M"+x1+" "+cy+"L"+x2+" "+cy,
+        stroke:css("--text-3"),"stroke-width":1.4,fill:"none"}));
+      [x1,x2].forEach(function(xx){
+        g.appendChild(mk("path",{d:"M"+xx+" "+(cy-5)+"L"+xx+" "+(cy+5),
+          stroke:css("--text-3"),"stroke-width":1.4}));
+      });
+    }
+    g.appendChild(txt(padL-10, cy+F*0.36, p.nombre,
+      {"text-anchor":"end","font-size":F,fill:css("--text-1")}));
+    g.appendChild(txt(sx(p.v+p.sdv)+8, cy+F*0.36, fmt(p.v,1),
+      {"font-size":F,"font-weight":"650",fill:css("--text-1")}));
+
+    hoverable(g, p.nombre,
+      fmt(p.ha,0)+" ha ("+pct(state.shares[p.id]*100,1)+") · ETa "+fmt(p.eta,0)
+      +" ± "+fmt(p.sd,0)+" mm/año · "+fmt(p.v,1)+" hm³/año");
+    svg.appendChild(g);
+  });
+
+  svg.appendChild(txt(W-padR+8, top-4, "hm³",
+    {"font-size":Math.round(F*0.85*10)/10, fill:css("--text-3")}));
+}
+
+/* ---------- balance: ET por uso del suelo ----------
+   Orden y color FIJOS, no por tamano: los grupos se comparan entre anos y una
+   barra que cambia de color al cambiar de puesto hace ilegible esa
+   comparacion. La agricultura va primero porque es la pregunta de la pagina,
+   aunque la vegetacion natural sea mayor. */
+var GRUPO_COLOR = {natural:"--nat-uso", anual:"--s2", perenne:"--s1",
+                   otros:"--line-strong"};
+
+function drawBalance(){
+  var caja = document.getElementById("balance");
+  if(!caja) return;
+  var B = D.balance;
+  if(!B || !B.serie || !B.serie[state.anio]){
+    caja.innerHTML = '<p class="small">El reparto por uso del suelo aún no está '
+      + 'incorporado a los datos. Ejecute los guiones 07 y 08.</p>';
+    return;
+  }
+  var d = B.serie[state.anio];
+  caja.innerHTML = "";
+
+  /* --- las tres cifras que enmarcan la pestana --- */
+  var heroes = el("div","heroes");
+  function hero(lab, val, unit, band){
+    var h = el("div","hero");
+    h.appendChild(el("div","lab",lab));
+    var b = el("div","big",val);
+    if(unit) b.appendChild(el("span","unit"," "+unit));
+    h.appendChild(b);
+    if(band) h.appendChild(el("div","band",band));
+    return h;
+  }
+  heroes.appendChild(hero("Evapotranspiración de la cuenca", fmt(d.et_hm3,0),
+    "hm³/año", fmt(d.area_ha,0)+" ha con dato"));
+  heroes.appendChild(hero("Precipitación sobre la cuenca", fmt(d.precip_hm3,0),
+    "hm³/año", fmt(d.precip_mm,0)+" mm, promedio de cuenca"));
+  heroes.appendChild(hero("Razón ETa / precipitación", fmt(d.razon_et_precip,1),
+    "veces la precipitación", "diferencia: nieve, agua subterránea, embalses"));
+  caja.appendChild(heroes);
+
+  /* --- barras por grupo --- */
+  var orden = B.orden_grupos.filter(function(g){ return d.grupos[g]; });
+  var svg = mk("svg",{role:"img"});
+  /* En pantalla estrecha el rotulo no cabe a la izquierda de la barra: pasa
+     encima, y la barra arranca del margen. */
+  var est = (caja.clientWidth || 600) < 560;
+  var W = 560, filaH = est ? 62 : 44;
+  /* padR estrecho: con la letra ya ampliada, "1.558 hm3" mide unas 95
+     unidades, y 92 dejaba la cifra fuera del viewBox. */
+  var padL = est ? 6 : 150, padR = est ? 112 : 86, top = 8;
+  var H = top + orden.length*filaH + 10;
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  svg.appendChild(mk("title",{}));
+  svg.lastChild.textContent = "Evapotranspiración por uso del suelo en "+state.anio;
+  caja.appendChild(svg);
+  /* El viewBox es estrecho (560) y el panel ancho: un minimo alto en
+     unidades da una letra desproporcionada frente a los demas graficos. */
+  var F = fsz(svg, W, 12.5, 7.5, 20);
+
+  var maxV = 0;
+  orden.forEach(function(g){ maxV = Math.max(maxV, d.grupos[g].hm3); });
+  if(maxV<=0) maxV = 1;
+  var plotW = W - padL - padR;
+
+  orden.forEach(function(g, i){
+    var gr = d.grupos[g];
+    var y = top + i*filaH;
+    var cy = est ? (y + filaH - 20) : (y + filaH/2);
+    var w = Math.max(2, gr.hm3/maxV*plotW);
+    var col = "var("+GRUPO_COLOR[g]+")";
+    var nodo = mk("g",{});
+    nodo.appendChild(mk("rect",{x:padL, y:cy-11, width:w, height:22, rx:4, fill:col}));
+    if(est){
+      nodo.appendChild(txt(padL, y + F, B.etiquetas[g] || g,
+        {"font-size":F,fill:css("--text-1")}));
+    }else{
+      nodo.appendChild(txt(padL-10, cy+F*0.36, B.etiquetas[g] || g,
+        {"text-anchor":"end","font-size":F,fill:css("--text-1")}));
+    }
+    nodo.appendChild(txt(padL+w+8, cy+F*0.36, fmt(gr.hm3,0)+" hm³",
+      {"font-size":F,"font-weight":"650",fill:css("--text-1")}));
+    hoverable(nodo, B.etiquetas[g] || g,
+      fmt(gr.area_ha,0)+" ha · ETa "+fmt(gr.eta_mm,0)+" mm/año · "
+      +fmt(gr.hm3,1)+" hm³/año · "+pct(100*gr.hm3/d.et_hm3,1)+" del total");
+    svg.appendChild(nodo);
+  });
+
+  /* --- tabla con el detalle clase a clase --- */
+  var det = el("details","fold");
+  var sum = el("summary","","Ver el detalle clase a clase ("+d.clases.length+" clases)");
+  det.appendChild(sum);
+  var env = el("div"); env.style.overflowX = "auto";
+  var t = el("table");
+  var th = el("thead"), hr = el("tr");
+  ["Clase","Superficie (ha)","ETa (mm/año)","Volumen (hm³)","% del total"]
+    .forEach(function(h){ hr.appendChild(el("th",null,h)); });
+  th.appendChild(hr); t.appendChild(th);
+  var tb = el("tbody");
+  d.clases.forEach(function(c){
+    var tr = el("tr");
+    [c.nombre, fmt(c.area_ha,0), fmt(c.eta_mm,0), fmt(c.hm3,1),
+     pct(100*c.hm3/d.et_hm3,1)].forEach(function(x){ tr.appendChild(el("td",null,x)); });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  env.appendChild(t); det.appendChild(env);
+  caja.appendChild(det);
+
+  /* El texto va aqui y no desde el JSON: el JSON guarda la advertencia en
+     ASCII para no depender de la codificacion de quien lo lea, y esta pagina
+     necesita el castellano con sus tildes. */
+  var nota = el("div","note");
+  nota.innerHTML =
+      "<strong>Esto reparte evapotranspiración observada; no cierra un balance hídrico.</strong> "
+    + "No resuelve almacenamiento, escorrentía ni recarga, y la precipitación (CHIRPS v3.0) es "
+    + "un único valor medio de cuenca por año. Que la cuenca evapotranspire "
+    + fmt(d.razon_et_precip,1) + "&nbsp;veces su precipitación anual en "+state.anio
+    + " indica que ese año salió agua desde la nieve, el subsuelo y los "
+    + "embalses: es una razón entre dos observaciones, no una ecuación que cierre.";
+  caja.appendChild(nota);
+}
+
+/* ---------- caudal ecologico ---------- */
+function drawEflow(cur){
+  var box = document.getElementById("eflow");
+  box.innerHTML = "";
+  var s = (D.caudal_ecologico.serie.RMR||{})[state.anio];
+  var note = document.getElementById("eflownote");
+  if(!s){ box.appendChild(el("p","small","Sin registro para este año.")); note.textContent=""; return; }
+
+  var frac = s.meses ? s.meses_bajo/s.meses : 0;
+  var cls = frac>=.75 ? "critical" : frac>=.4 ? "serious" : frac>0 ? "warn" : "good";
+  var icon = frac>=.75 ? "▲▲" : frac>=.4 ? "▲" : frac>0 ? "●" : "✓";
+  var word = frac>=.75 ? "Déficit severo bajo el umbral ecológico"
+           : frac>=.4  ? "Frecuentemente bajo el umbral ecológico"
+           : frac>0    ? "Puntualmente bajo el umbral ecológico"
+                       : "Sobre el umbral ecológico todo el año";
+
+  var line = el("div","statusline");
+  var dot = el("span","dot"); dot.style.background="var(--"+cls+")";
+  line.appendChild(dot);
+  line.appendChild(el("span",null,icon+"  "+word));
+  box.appendChild(line);
+
+  var g = el("div","heroes");
+  [["Meses bajo el umbral", s.meses_bajo+" de "+s.meses, ""],
+   ["Déficit acumulado", fmt(s.deficit_Mm3,1), "hm³"],
+   ["Caudal medio del año", fmt(s.q_medio_m3s,1), "m³/s"]
+  ].forEach(function(r){
+    var h = el("div","hero");
+    h.appendChild(el("div","lab",r[0]));
+    var b = el("div","big",r[1]);
+    if(r[2]) b.appendChild(el("span","unit"," "+r[2]));
+    h.appendChild(b);
+    g.appendChild(h);
+  });
+  box.appendChild(g);
+
+  var ratio = s.deficit_Mm3>0 ? cur.Vn/s.deficit_Mm3 : null;
+  note.innerHTML = "<strong>Lectura prudente.</strong> En "+state.anio
+    +" el requerimiento neto de riego observado del cultivo perenne es "+fmt(cur.Vn,1)
+    +" hm³ y el déficit bajo el umbral ecológico en Romeral fue "+fmt(s.deficit_Mm3,1)+" hm³"
+    + (ratio ? ", es decir que ese requerimiento es "+fmt(ratio,1)
+      +" veces el déficit" : "")
+    + ". Son dos magnitudes observadas y comparables en unidades, pero esta herramienta "
+    + "no demuestra que una cause la otra: el caudal también depende de la nieve, del "
+    + "agua subterránea, de los embalses y de las extracciones no agrícolas.";
+}
+
+/* ---------- hidrograma mensual: cabecera (CHC) vs valle (RMR) ---------- */
+function drawHydro(){
+  var svg = document.getElementById("hidro");
+  if(!svg) return;
+  clear(svg);
+
+  var ce = D.caudal_ecologico || {};
+  var qChc = (ce.mensual && ce.mensual.CHC && ce.mensual.CHC[state.anio]) || null;
+  var qRmr = (ce.mensual && ce.mensual.RMR && ce.mensual.RMR[state.anio]) || null;
+  var uRmr = (ce.umbral_mensual && ce.umbral_mensual.RMR) || null;
+  if(!qChc && !qRmr) return;
+
+  var W = 760;
+  var ancho = svg.clientWidth || svg.getBoundingClientRect().width || 600;
+  var est = ancho < 560;
+  var H = est ? 378 : 292;
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+
+  var ht = document.getElementById("hidrotitle");
+  if(ht) ht.textContent = "Hidrograma mensual de caudal observado en cabecera (Chacabuquito) y valle (Romeral) en "+state.anio;
+
+  var F  = fsz(svg, W, 12.5, 10, 21);
+  var FS = fsz(svg, W, 11,    9, 18);
+
+  var padL = 56, padR = 24;
+  var plotW = W - padL - padR;
+  var t = est ? 104 : 66, b = est ? 318 : 244;
+
+  var xs = [];
+  for(var i=0;i<12;i++) xs.push(padL + plotW * i / 11);
+
+  var all = [];
+  [qChc, qRmr, uRmr].forEach(function(arr){
+    if(!arr) return;
+    arr.forEach(function(v){ if(v!==null && v!==undefined && isFinite(v)) all.push(v); });
+  });
+  var rawMax = all.length ? Math.max.apply(null, all) : 15;
+  var step = rawMax > 80 ? 25 : rawMax > 40 ? 10 : rawMax > 18 ? 5 : 2;
+  var tope = Math.max(step*3, Math.ceil(rawMax * 1.12 / step) * step);
+  function Y(v){ return b - v/tope*(b-t); }
+
+  /* rejilla horizontal */
+  for(var g=step; g<=tope+1e-6; g+=step){
+    var yg = Y(g);
+    if(yg < t - 4) break;
+    svg.appendChild(mk("path",{d:"M"+padL+" "+yg.toFixed(1)+"H"+(padL+plotW),
+      stroke:css("--line"),"stroke-width":1}));
+    svg.appendChild(txt(padL-8, yg+FS*0.35, fmt(g,0),
+      {"text-anchor":"end","font-size":FS,fill:css("--text-3")}));
+  }
+  svg.appendChild(mk("path",{d:"M"+padL+" "+b+"H"+(padL+plotW),
+    stroke:css("--line-strong"),"stroke-width":1}));
+  svg.appendChild(txt(padL-8, b-2, "0",
+    {"text-anchor":"end","font-size":FS,fill:css("--text-3")}));
+
+  svg.appendChild(txt(padL, est ? 26 : 20, "Caudal medio mensual en "+state.anio+" (m³/s)",
+    {"font-size":F,"font-weight":"650",fill:css("--text-1")}));
+
+  var C_CHC = css("--s1");
+  var C_RMR = css("--s2");
+  var C_UMB = css("--critical");
+
+  /* leyenda */
+  var ly = est ? 56 : 44, lx0 = padL;
+  [[C_CHC,"Cabecera (Chacabuquito)",""],[C_RMR,"Valle (Romeral)",""],
+   [C_UMB,"Umbral ecológico (Romeral)","dash"]].forEach(function(it, k){
+    if(est && k===2){ lx0 = padL; ly += F*1.75; }
+    var attrs = {d:"M"+lx0+" "+(ly-F*0.34)+"h14", stroke:it[0],
+                 "stroke-width":it[2]==="dash"?1.9:2.5, "stroke-linecap":"round"};
+    if(it[2]==="dash") attrs["stroke-dasharray"] = "4 3";
+    svg.appendChild(mk("path", attrs));
+    svg.appendChild(txt(lx0+19, ly, it[1],
+      {"font-size":FS,"font-weight":"650",fill:it[0]}));
+    lx0 += 30 + it[1].length * FS * 0.54;
+  });
+
+  var MESES_L = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  var MESES_S = ["E","F","M","A","M","J","J","A","S","O","N","D"];
+
+  /* segmentos verticales suaves en meses donde Romeral cae bajo el umbral */
+  if(qRmr && uRmr){
+    for(var m=0;m<12;m++){
+      if(qRmr[m]!==null && uRmr[m]!==null && qRmr[m] < uRmr[m]){
+        var yTop = Y(uRmr[m]), yBot = Y(qRmr[m]);
+        svg.appendChild(mk("rect",{
+          x:xs[m]-6, y:yTop, width:12, height:Math.max(2, yBot-yTop),
+          rx:2, fill:C_UMB, opacity:0.18
+        }));
+      }
+    }
+  }
+
+  /* umbral ecológico mensual en Romeral */
+  if(uRmr){
+    var du = "";
+    uRmr.forEach(function(v,m){
+      if(v!==null) du += (du?"L":"M")+xs[m].toFixed(1)+" "+Y(v).toFixed(1);
+    });
+    svg.appendChild(mk("path",{d:du, fill:"none", stroke:C_UMB,
+      "stroke-width":1.8, "stroke-dasharray":"5 4", opacity:0.9}));
+  }
+
+  function serieLinea(arr, color, titulo, esRmr){
+    if(!arr) return;
+    var d = "", open = false;
+    for(var m=0;m<12;m++){
+      var v = arr[m];
+      if(v===null || v===undefined){ open = false; continue; }
+      d += (open?"L":"M")+xs[m].toFixed(1)+" "+Y(v).toFixed(1);
+      open = true;
+    }
+    if(d){
+      svg.appendChild(mk("path",{d:d, fill:"none", stroke:color,
+        "stroke-width":2.4, "stroke-linejoin":"round", "stroke-linecap":"round"}));
+    }
+    for(var m2=0;m2<12;m2++){
+      var v2 = arr[m2];
+      if(v2===null || v2===undefined) continue;
+      var bajo = esRmr && uRmr && uRmr[m2]!==null && v2 < uRmr[m2];
+      var gg = mk("g",{});
+      gg.appendChild(mk("circle",{cx:xs[m2], cy:Y(v2), r:bajo?4.8:3.8,
+        fill:bajo?C_UMB:color, stroke:css("--surface-1"), "stroke-width":2}));
+      var body = titulo+": "+fmt(v2,1)+" m³/s";
+      if(esRmr && uRmr && uRmr[m2]!==null){
+        body += " · umbral ecológico "+fmt(uRmr[m2],1)+" m³/s"
+              + (bajo ? " (bajo umbral)" : " (sobre umbral)");
+      }
+      hoverable(gg, MESES_L[m2]+" "+state.anio, body);
+      svg.appendChild(gg);
+    }
+  }
+
+  serieLinea(qChc, C_CHC, "Cabecera (Chacabuquito)", false);
+  serieLinea(qRmr, C_RMR, "Valle (Romeral)", true);
+
+  /* etiquetas de meses */
+  for(var m3=0;m3<12;m3++){
+    svg.appendChild(txt(xs[m3], b+FS*2, est ? MESES_S[m3] : MESES_L[m3],
+      {"text-anchor":"middle","font-size":FS,fill:css("--text-3")}));
+  }
+}
+
+/* ---------- cifras y veredicto ---------- */
+function drawHeroes(cur, base){
+  var box = document.getElementById("heroes");
+  box.innerHTML = "";
+  var dV = cur.V - base.V;
+  var dPct = base.V>0 ? 100*dV/base.V : 0;
+
+  function hero(lab, val, unit, band, delta){
+    var h = el("div","hero");
+    h.appendChild(el("div","lab",lab));
+    var b = el("div","big",val);
+    if(unit) b.appendChild(el("span","unit"," "+unit));
+    h.appendChild(b);
+    if(band) h.appendChild(el("div","band",band));
+    if(delta){
+      var cl = Math.abs(delta.v)<.05 ? "flat" : (delta.v>0?"up":"down");
+      h.appendChild(el("div","delta "+cl, delta.t));
+    }
+    return h;
+  }
+
+  box.appendChild(hero("Consumo total (ETa)", fmt(cur.V,1), "hm³/año",
+    "incertidumbre "+fmt(cur.V*(1+ENV.env_inf_pct/100),0)+" a "
+      +fmt(cur.V*(1+ENV.env_sup_pct/100),0)+" hm³",
+    {v:dPct, t: Math.abs(dPct)<.05 ? "igual a lo observado en "+state.anio
+              : (dPct>0?"+":"−")+fmt(Math.abs(dPct),1)+" % frente a lo observado en "+state.anio}));
+
+  box.appendChild(hero("Requerimiento neto de riego", fmt(cur.Vn,1), "hm³/año",
+    "lo que la precipitación de "+state.anio+" ("+fmt(cur.P,0)+" mm) no cubre", null));
+
+  var sobre = cur.V - cur.Vnat;
+  box.appendChild(hero("Exceso sobre matorral nativo", fmt(sobre,1), "hm³/año",
+    "la misma superficie como matorral: "+fmt(cur.Vnat,1)+" hm³", null));
+
+  /* resumen compacto junto a los controles, siempre a la vista */
+  document.getElementById("railv").textContent = fmt(cur.V,1)+" hm³";
+  var rd = document.getElementById("raild");
+  rd.textContent = (Math.abs(dPct)<.05 ? "sin cambio"
+                   : (dPct>=0?"+":"−")+fmt(Math.abs(dPct),1)+" %");
+  rd.className = "delta " + (Math.abs(dPct)<.05 ? "flat" : (dPct>0?"up":"down"));
+  rd.style.marginTop = "0";
+
+  /* --- veredicto --- */
+  var areaMoved = Math.abs(state.areaPct-100) > .4;
+  var compMoved = CULT.some(function(c){
+    return Math.abs(state.shares[c.id]-BASE_SHARES[c.id]) > .002; });
+  var v = document.getElementById("verdict");
+  var ic, tx;
+
+  if(!areaMoved && !compMoved){
+    ic = "●";
+    tx = "Está viendo <b>lo observado en "+state.anio+"</b>: "+fmt(areaObs(state.anio),0)
+       + "&nbsp;ha de cultivo perenne según MapBiomas, repartidas entre los cultivos en las "
+       + "proporciones del catastro. Mueva la superficie o la composición para comparar. El rango de incertidumbre mostrado "
+       + "("+ENV.env_inf_pct+"&nbsp;% a +"+ENV.env_sup_pct+"&nbsp;%) proviene del remuestreo "
+       + "Monte Carlo de los coeficientes del algoritmo, publicado en el artículo.";
+  }else if(areaMoved && !compMoved){
+    ic = "✓";
+    tx = "<b>Esta diferencia es aritmética.</b> Cambió solo la superficie, y el volumen es "
+       + "proporcional a ella: el "+(dPct>=0?"+":"−")+fmt(Math.abs(dPct),1)
+       + "&nbsp;% no depende de la incertidumbre del ETa, porque los dos escenarios usan los "
+       + "mismos valores medidos. La incertidumbre afecta el volumen absoluto, no la razón "
+       + "entre escenarios.";
+  }else{
+    /* efecto de composicion frente a la variabilidad dentro de los cultivos */
+    var etas = CULT.map(function(c){return c.eta_mm[state.anio];});
+    var sds  = CULT.map(function(c){return c.eta_sd[state.anio];});
+    var spread = Math.max.apply(null,etas) - Math.min.apply(null,etas);
+    var sdMean = sds.reduce(function(a,b){return a+b;},0)/sds.length;
+    var weak = Math.abs(dV) < cur.SDv/CULT.length;
+    ic = weak ? "!" : "●";
+    tx = "<b>Cambió la composición.</b> La diferencia de ETa entre el cultivo que más consume "
+       + "y el que menos es "+fmt(spread,0)+"&nbsp;mm/año, del mismo orden que la variabilidad "
+       + "espacial dentro de cada cultivo (±"+fmt(sdMean,0)+"&nbsp;mm). Sustituir especies es, "
+       + "por tanto, una palanca débil y con bastante ruido"
+       + (areaMoved ? "; el cambio de superficie que también aplicó sí es aritmético." : ". "
+       + "Para mover el resultado con seguridad, la palanca es la superficie total.");
+  }
+  v.innerHTML = '<span class="ic"></span><span class="tx"></span>';
+  v.querySelector(".ic").textContent = ic;
+  v.querySelector(".tx").innerHTML = tx;
+}
+
+/* ---------- tabla ---------- */
+function drawTable(cur){
+  var t = document.getElementById("tbl");
+  t.innerHTML = "";
+  var thead = el("thead"), hr = el("tr");
+  ["Cultivo","Proporción","Superficie (ha)","ETa (mm/año)","± DE","Consumo (hm³)"]
+    .forEach(function(h){hr.appendChild(el("th",null,h));});
+  thead.appendChild(hr); t.appendChild(thead);
+
+  var tb = el("tbody");
+  cur.per.forEach(function(p){
+    var tr = el("tr");
+    [p.nombre, pct(state.shares[p.id]*100,1), fmt(p.ha,0), fmt(p.eta,0),
+     fmt(p.sd,0), fmt(p.v,1)]
+      .forEach(function(x){tr.appendChild(el("td",null,x));});
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+
+  var tf = el("tfoot"), fr = el("tr");
+  [ "Total", pct(100,0), fmt(areaHa(),0), "—", "—", fmt(cur.V,1) ]
+    .forEach(function(x){fr.appendChild(el("td",null,x));});
+  tf.appendChild(fr);
+
+  var fr2 = el("tr");
+  fr2.appendChild(el("td",null,"Matorral nativo, misma superficie"));
+  fr2.appendChild(el("td",null,"—"));
+  fr2.appendChild(el("td",null,fmt(areaHa(),0)));
+  fr2.appendChild(el("td",null,fmt(cur.etaNat,0)));
+  fr2.appendChild(el("td",null,"—"));
+  fr2.appendChild(el("td",null,fmt(cur.Vnat,1)));
+  tf.appendChild(fr2);
+  t.appendChild(tf);
+}
+
+/* ---------- render ---------- */
+function render(){
+  GRUPOS_ANIO.forEach(function(caja){
+    Array.prototype.forEach.call(caja.children,function(b){
+      b.setAttribute("aria-pressed", String(b.textContent===state.anio));
+    });
+  });
+  var P = D.precipitacion_mm[state.anio];
+  var ps = ANIOS.map(function(y){return D.precipitacion_mm[y];});
+  var minP = Math.min.apply(null,ps), maxP = Math.max.apply(null,ps);
+  var rank = P<=minP ? "el año más seco de la serie"
+           : P>=maxP ? "el año más húmedo de la serie" : "";
+  var txtAnio = "Precipitación de la cuenca en "+state.anio+": <strong>"+fmt(P,0)
+              + " mm</strong>" + (rank ? " — "+rank : "") + ".";
+  ["yearinfo","yearinfo2"].forEach(function(id){
+    var e = document.getElementById(id);
+    if(e) e.innerHTML = txtAnio;
+  });
+
+  var ha = areaHa();
+  document.getElementById("areaval").textContent = fmt(ha,0)+" ha";
+  document.getElementById("areactx").textContent =
+    pct(100*ha/CUENCA_HA,2)+" de la cuenca · "
+    + (state.areaPct===100
+       ? "superficie observada en "+state.anio
+       : (state.areaPct>100?"+":"−")+fmt(Math.abs(state.areaPct-100),0)
+         +" % frente a la observada en "+state.anio
+         +" ("+fmt(areaObs(state.anio),0)+" ha)");
+
+  CULT.forEach(function(c){
+    var s = state.shares[c.id];
+    document.getElementById("s_"+c.id).value = (s*100).toFixed(1);
+    document.getElementById("v_"+c.id).textContent =
+      pct(s*100,1)+" · "+fmt(ha*s,0)+" ha";
+  });
+
+  var cur = current(), base = baseline();
+  drawHeroes(cur, base);
+  drawTable(cur);
+  /* El mapa y el caudal están en la pestaña del balance, que muestra lo
+     observado: el mapa depende solo del año y el caudal recibe "base". */
+  if(visible("p-explicacion")) drawSerie();
+  if(visible("p-balance")){ drawEtaMap(); drawMap(); drawEflow(base); drawHydro(); drawBalance(); }
+  if(visible("p-escenarios")) drawBars(cur, base);
+  writeHash();
+}
+
+document.getElementById("repolink").innerHTML =
+  'Código y datos: <a href="https://github.com/lvsantarosa/HRes_ETa_SAFER_Aconcagua">'
+  + 'github.com/lvsantarosa/HRes_ETa_SAFER_Aconcagua</a>.';
+
+/* ---------- pestanas ----------
+   Los rotulos de los SVG se dimensionan con el ancho real en pixeles, que de
+   un panel oculto es cero: por eso hay que redibujar al mostrar una pestana y
+   no solo al cargar. */
+var PESTANAS = ["explicacion", "balance", "escenarios"];
+function visible(id){
+  var e = document.getElementById(id);
+  return e && !e.hidden;
+}
+function mostrar(nombre, mover){
+  if(PESTANAS.indexOf(nombre) < 0) nombre = PESTANAS[0];
+  PESTANAS.forEach(function(p){
+    var panel = document.getElementById("p"+"-"+p);
+    var boton = document.getElementById("t"+"-"+p);
+    var activa = (p === nombre);
+    if(panel) panel.hidden = !activa;
+    if(boton) boton.setAttribute("aria-selected", String(activa));
+  });
+  state.tab = nombre;
+  render();
+  if(mover) window.scrollTo({top:0, behavior:"instant"});
+}
+PESTANAS.forEach(function(p){
+  var b = document.getElementById("t"+"-"+p);
+  if(b) b.addEventListener("click", function(){ mostrar(p, true); });
+});
+
+/* un enlace puede traer pestaña y escenario */
+readHash();
+document.getElementById("area").value = state.areaPct;
+mostrar(state.tab, false);
+window.addEventListener("hashchange", function(){
+  if(readHash()){
+    document.getElementById("area").value = state.areaPct;
+    mostrar(state.tab, false);
+  }
+});
+
+/* los rotulos de los SVG se dimensionan segun el ancho real en pixeles:
+   hay que redibujarlos cuando la ventana cambia de tamano */
+var rt;
+window.addEventListener("resize",function(){
+  clearTimeout(rt);
+  rt = setTimeout(function(){
+    var c = current(), b = baseline();
+    if(visible("p-explicacion")) drawSerie();
+    if(visible("p-balance")){ drawEtaMap(); drawMap(); drawHydro(); drawBalance(); }
+    if(visible("p-escenarios")) drawBars(c, b);
+  },140);
+});
+})();
+</script>
+</body>
+</html>

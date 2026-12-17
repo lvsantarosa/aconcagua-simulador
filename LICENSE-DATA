@@ -1,0 +1,23 @@
+Los datos y los textos de este repositorio se publican bajo
+Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+    https://creativecommons.org/licenses/by/4.0/
+
+Atribucion requerida:
+
+  Santarosa, L. V. et al. Assessment of structural water stress in semi-arid
+  agricultural basins using high-resolution evapotranspiration mapping.
+  Ecohydrology & Hydrobiology. DOI 10.1016/j.ecohyd.2026.100843
+
+  Conjunto de datos de evapotranspiracion: DOI 10.5281/zenodo.18603158
+
+Datos de terceros incorporados:
+
+  - Caudales y umbrales de caudal ecologico: Direccion General de Aguas (DGA),
+    Ministerio de Obras Publicas, Chile.
+  - Superficies fruticolas: catastro fruticola ODEPA / CIREN, segun se cita en
+    el articulo.
+  - Imagenes Landsat: USGS / NASA. Dominio publico.
+  - Forzamiento meteorologico ERA5-Land: Copernicus Climate Change Service.
+
+Estas fuentes conservan sus propias condiciones de uso.

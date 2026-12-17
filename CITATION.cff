@@ -1,0 +1,75 @@
+cff-version: 1.2.0
+message: >-
+  Si usa este simulador, cite el artículo revisado por pares que aporta los
+  datos (preferred-citation). Si necesita referirse a la herramienta en sí,
+  cite además esta entrada de software.
+title: Simulador de demanda hídrica — cuenca del río Aconcagua
+abstract: >-
+  Simulador interactivo y abierto de la demanda de agua de la fruticultura en la
+  cuenca del río Aconcagua, Chile. Permite elegir un año observado entre 2014 y
+  2024, ajustar la superficie agrícola y las proporciones entre cultivos, y leer
+  el volumen consumido con su incertidumbre declarada. Construido sobre
+  evapotranspiración medida por satélite con el algoritmo SAFER.
+type: software
+license: MIT
+repository-code: "https://github.com/lvsantarosa/aconcagua-simulador"
+url: "https://lvsantarosa.github.io/aconcagua-simulador/"
+keywords:
+  - evapotranspiration
+  - water resources
+  - remote sensing
+  - SAFER
+  - Landsat
+  - Aconcagua
+  - Chile
+  - science communication
+authors:
+  - family-names: Santarosa
+    given-names: Lucas Vituri
+    orcid: "https://orcid.org/0000-0001-7180-7715"
+    affiliation: >-
+      Escuela de Agronomía, Facultad de Ciencias Agronómicas y de los Alimentos,
+      Pontificia Universidad Católica de Valparaíso, Quillota, Chile
+  - family-names: Silva
+    given-names: Cesar de Oliveira Ferreira
+    orcid: "https://orcid.org/0000-0002-5152-6497"
+    affiliation: >-
+      Centro de Estudos Ambientais (CEA), Universidade Estadual Paulista
+      (UNESP), Rio Claro, São Paulo, Brazil
+
+preferred-citation:
+  type: article
+  title: >-
+    Assessment of structural water stress in semi-arid agricultural basins using
+    high-resolution evapotranspiration mapping
+  journal: Ecohydrology & Hydrobiology
+  volume: 26
+  issue: 4
+  start: 100843
+  year: 2026
+  month: 12
+  issn: "1642-3593"
+  doi: 10.1016/j.ecohyd.2026.100843
+  authors:
+    - family-names: Santarosa
+      given-names: Lucas Vituri
+      orcid: "https://orcid.org/0000-0001-7180-7715"
+    - family-names: Silva
+      given-names: Cesar de Oliveira Ferreira
+      orcid: "https://orcid.org/0000-0002-5152-6497"
+
+references:
+  - type: data
+    title: >-
+      High-resolution actual evapotranspiration dataset for the Aconcagua River
+      Basin, Chile (SAFER / Landsat / ERA5-Land, 2014-2024)
+    doi: 10.5281/zenodo.18603158
+    publisher:
+      name: Zenodo
+    authors:
+      - family-names: Santarosa
+        given-names: Lucas Vituri
+        orcid: "https://orcid.org/0000-0001-7180-7715"
+      - family-names: Silva
+        given-names: Cesar de Oliveira Ferreira
+        orcid: "https://orcid.org/0000-0002-5152-6497"
